@@ -80,3 +80,41 @@ function calculateBalances(group) {
 
   return balances;
 }
+
+function calculateSettlements(balances) {
+  const payers = [];      // people who owe (we'll store them as positive amounts)
+  const receivers = [];   // people who are owed
+  const transfers = [];   // the result
+
+  for (const name in balances) {
+    if (balances[name] < -0.01) {
+      payers.push({ name: name, amount: -balances[name] });
+    } else if (balances[name] > 0.01) {
+      receivers.push({ name: name, amount: balances[name] });
+    }
+  }
+
+  payers.sort((a, b) => b.amount - a.amount);
+  receivers.sort((a, b) => b.amount - a.amount);
+
+  let p = 0;  // position in payers
+  let r = 0;  // position in receivers
+
+  while (p < payers.length && r < receivers.length) {
+    const amount = Math.min(payers[p].amount, receivers[r].amount);
+
+    transfers.push({
+      from: payers[p].name,
+      to: receivers[r].name,
+      amount: Math.round(amount * 100) / 100
+    });
+
+    payers[p].amount -= amount;
+    receivers[r].amount -= amount;
+
+    if (payers[p].amount < 0.01) p++;
+    if (receivers[r].amount < 0.01) r++;
+  }
+
+  return transfers;
+}
