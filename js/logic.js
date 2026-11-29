@@ -56,3 +56,27 @@ function deleteExpense(group, expenseId) {
   group.expenses = group.expenses.filter(expense => expense.id !== expenseId);
   return group;
 }
+
+function calculateBalances(group) {
+  const balances = {};
+
+  for (const member of group.members) {
+    balances[member.name] = 0;
+  }
+
+  for (const expense of group.expenses) {
+    balances[expense.paidBy] += expense.amount;
+
+    const share = expense.amount / expense.splitBetween.length;
+
+    for (const person of expense.splitBetween) {
+      balances[person] -= share;
+    }
+  }
+
+  for (const name in balances) {
+    balances[name] = Math.round(balances[name] * 100) / 100;
+  }
+
+  return balances;
+}
