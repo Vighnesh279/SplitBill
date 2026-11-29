@@ -4,11 +4,32 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SplitBill</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <h1>SplitBill</h1>
 
+  <section id="groupSection">
+    <h2>Create Group</h2>
+
+    <label for="groupName">Group name</label>
+    <input type="text" id="groupName" placeholder="e.g. Goa Trip">
+
+    <label for="memberName">Add member</label>
+    <div>
+      <input type="text" id="memberName" placeholder="e.g. Rahul">
+      <button id="addMemberBtn">Add Member</button>
+    </div>
+
+    <p id="errorMessage"></p>
+
+    <h3>Members</h3>
+    <ul id="memberList"></ul>
+    <p id="emptyMembers">No members yet.</p>
+  </section>
+
   <script src="js/state.js"></script>
   <script src="js/logic.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>
