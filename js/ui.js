@@ -4,6 +4,11 @@ const memberInput = document.getElementById("memberName");
 const memberList = document.getElementById("memberList");
 const emptyMembers = document.getElementById("emptyMembers");
 const errorMessage = document.getElementById("errorMessage");
+const toggleSettlementBtn = document.getElementById("toggleSettlementBtn");
+const settlementContent = document.getElementById("settlementContent");
+const balanceList = document.getElementById("balanceList");
+const settlementList = document.getElementById("settlementList");
+const emptySettlement = document.getElementById("emptySettlement");
 
 const dashboardTitle = document.getElementById("dashboardTitle");
 const totalAmount = document.getElementById("totalAmount");
@@ -80,6 +85,39 @@ function renderDashboard() {
   totalAmount.textContent = formatMoney(total);
 }
 
+function renderSettlement() {
+  const balances = calculateBalances(group);
+
+  // Balances
+  balanceList.innerHTML = "";
+  for (const name in balances) {
+    const value = balances[name];
+    const item = document.createElement("li");
+
+    if (value > 0) {
+      item.textContent = name + " gets back " + formatMoney(value);
+    } else if (value < 0) {
+      item.textContent = name + " owes " + formatMoney(-value);
+    } else {
+      item.textContent = name + " is settled";
+    }
+    balanceList.appendChild(item);
+  }
+
+  // Who pays whom
+  const transfers = calculateSettlements(balances);
+  settlementList.innerHTML = "";
+
+  for (const transfer of transfers) {
+    const item = document.createElement("li");
+    item.textContent =
+      transfer.from + " pays " + transfer.to + " " + formatMoney(transfer.amount);
+    settlementList.appendChild(item);
+  }
+
+  emptySettlement.style.display = transfers.length === 0 ? "block" : "none";
+}
+
 function renderExpenses() {
   expenseList.innerHTML = "";
 
@@ -103,6 +141,7 @@ function renderExpenses() {
 
   emptyExpenses.style.display = group.expenses.length === 0 ? "block" : "none";
   renderDashboard();
+  renderSettlement();
 }
 
 // ---------- Members ----------
@@ -172,6 +211,14 @@ function handleAddExpense() {
 }
 
 document.getElementById("addExpenseBtn").addEventListener("click", handleAddExpense);
+
+// ---------- Settlement toggle ----------
+toggleSettlementBtn.addEventListener("click", function () {
+  settlementContent.hidden = !settlementContent.hidden;
+  toggleSettlementBtn.textContent = settlementContent.hidden
+    ? "View Settlement"
+    : "Hide Settlement";
+});
 
 // ---------- First draw ----------
 renderMembers();
