@@ -132,6 +132,7 @@ function renderExpenses() {
     deleteBtn.textContent = "Delete";
     deleteBtn.addEventListener("click", function () {
       deleteExpense(group, expense.id);
+      saveGroup(group);
       renderExpenses();
     });
 
@@ -165,6 +166,7 @@ function handleAddMember() {
     ? Math.max(...group.members.map(m => m.id)) + 1
     : 1;
   group.members.push({ id: newId, name: name });
+  saveGroup(group);
 
   errorMessage.textContent = "";
   memberInput.value = "";
@@ -174,6 +176,7 @@ function handleAddMember() {
 
 groupNameInput.addEventListener("input", function () {
   group.name = groupNameInput.value.trim();
+  saveGroup(group);
   renderDashboard();
 });
 
@@ -202,6 +205,8 @@ function handleAddExpense() {
     return;
   }
 
+  saveGroup(group);
+
   expenseError.textContent = "";
   descriptionInput.value = "";
   amountInput.value = "";
@@ -221,5 +226,7 @@ toggleSettlementBtn.addEventListener("click", function () {
 });
 
 // ---------- First draw ----------
+loadGroup(group);
+groupNameInput.value = group.name;
 renderMembers();
 renderExpenses();
