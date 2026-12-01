@@ -2,6 +2,8 @@
 
 A simple web app that helps a group of friends split shared expenses and see who owes whom.
 
+**Live demo:** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)
+
 ## About
 
 SplitBill takes the expenses a group has shared and works out each person's balance. It then generates a short list of payments that settles everyone up. It runs entirely in the browser, with no server, database or login.
