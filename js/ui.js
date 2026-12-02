@@ -1,16 +1,16 @@
 // ---------- Element references ----------
+const homeScreen = document.getElementById("homeScreen");
+const dashboardScreen = document.getElementById("dashboardScreen");
+const settlementScreen = document.getElementById("settlementScreen");
+
 const groupNameInput = document.getElementById("groupName");
 const memberInput = document.getElementById("memberName");
 const memberList = document.getElementById("memberList");
 const emptyMembers = document.getElementById("emptyMembers");
 const errorMessage = document.getElementById("errorMessage");
-const toggleSettlementBtn = document.getElementById("toggleSettlementBtn");
-const settlementContent = document.getElementById("settlementContent");
-const balanceList = document.getElementById("balanceList");
-const settlementList = document.getElementById("settlementList");
-const emptySettlement = document.getElementById("emptySettlement");
 
 const dashboardTitle = document.getElementById("dashboardTitle");
+const dashboardMembers = document.getElementById("dashboardMembers");
 const totalAmount = document.getElementById("totalAmount");
 const descriptionInput = document.getElementById("expenseDescription");
 const amountInput = document.getElementById("expenseAmount");
@@ -20,29 +20,128 @@ const expenseError = document.getElementById("expenseError");
 const expenseList = document.getElementById("expenseList");
 const emptyExpenses = document.getElementById("emptyExpenses");
 
+const balanceList = document.getElementById("balanceList");
+const settlementList = document.getElementById("settlementList");
+const emptySettlement = document.getElementById("emptySettlement");
+
 // ---------- Helpers ----------
 function formatMoney(value) {
   return "₹" + value.toLocaleString("en-IN");
 }
 
-// ---------- Rendering ----------
+const screens = {
+  home: homeScreen,
+  dashboard: dashboardScreen,
+  settlement: settlementScreen
+};
+
+function showScreen(name) {
+  for (const key in screens) {
+    screens[key].hidden = key !== name;
+  }
+  window.scrollTo(0, 0);
+}
+
+// ---------- Home screen: members ----------
 function renderMembers() {
   memberList.innerHTML = "";
 
   for (const member of group.members) {
     const item = document.createElement("li");
     item.textContent = member.name;
+
+    const removeBtn = document.createElement("button");
+    removeBtn.textContent = "✕";
+    removeBtn.setAttribute("aria-label", "Remove " + member.name);
+    removeBtn.addEventListener("click", function () {
+      group.members = group.members.filter(m => m.id !== member.id);
+      renderMembers();
+    });
+
+    item.appendChild(removeBtn);
     memberList.appendChild(item);
   }
 
   emptyMembers.style.display = group.members.length === 0 ? "block" : "none";
+}
 
-  renderExpenseFormOptions();
+function handleAddMember() {
+  const name = memberInput.value.trim();
+
+  if (name === "") {
+    errorMessage.textContent = "Name is required.";
+    return;
+  }
+
+  const duplicate = group.members.some(
+    member => member.name.toLowerCase() === name.toLowerCase()
+  );
+  if (duplicate) {
+    errorMessage.textContent = "Member already exists.";
+    return;
+  }
+
+  const newId = group.members.length > 0
+    ? Math.max(...group.members.map(m => m.id)) + 1
+    : 1;
+  group.members.push({ id: newId, name: name });
+
+  errorMessage.textContent = "";
+  memberInput.value = "";
+  memberInput.focus();
+  renderMembers();
+}
+
+function handleCreateGroup() {
+  const name = groupNameInput.value.trim();
+
+  if (name === "") {
+    errorMessage.textContent = "Group name is required.";
+    return;
+  }
+  if (group.members.length < 2) {
+    errorMessage.textContent = "Add at least 2 members.";
+    return;
+  }
+
+  group.name = name;
+  group.expenses = [];
+  saveGroup(group);
+
+  errorMessage.textContent = "";
+  openDashboard();
+}
+
+function handleNewGroup() {
+  const sure = confirm("Start a new group? The current group will be deleted.");
+  if (!sure) {
+    return;
+  }
+
+  group.name = "";
+  group.members = [];
+  group.expenses = [];
+  clearSavedGroup();
+
+  groupNameInput.value = "";
+  errorMessage.textContent = "";
+  renderMembers();
+  showScreen("home");
+}
+
+// ---------- Dashboard ----------
+function renderDashboardMembers() {
+  dashboardMembers.innerHTML = "";
+
+  for (const member of group.members) {
+    const item = document.createElement("li");
+    item.textContent = member.name;
+    dashboardMembers.appendChild(item);
+  }
 }
 
 function renderExpenseFormOptions() {
-  // "Paid by" dropdown (keep the current choice if it still exists)
-  const previous = paidBySelect.value;
+  // "Paid by" dropdown
   paidBySelect.innerHTML = "";
 
   const placeholder = document.createElement("option");
@@ -56,7 +155,6 @@ function renderExpenseFormOptions() {
     option.textContent = member.name;
     paidBySelect.appendChild(option);
   }
-  paidBySelect.value = previous;
 
   // Participant checkboxes (all ticked by default)
   participantList.innerHTML = "";
@@ -76,46 +174,13 @@ function renderExpenseFormOptions() {
 }
 
 function renderDashboard() {
-  dashboardTitle.textContent = group.name !== "" ? group.name : "Dashboard";
+  dashboardTitle.textContent = group.name;
 
   let total = 0;
   for (const expense of group.expenses) {
     total += expense.amount;
   }
   totalAmount.textContent = formatMoney(total);
-}
-
-function renderSettlement() {
-  const balances = calculateBalances(group);
-
-  // Balances
-  balanceList.innerHTML = "";
-  for (const name in balances) {
-    const value = balances[name];
-    const item = document.createElement("li");
-
-    if (value > 0) {
-      item.textContent = name + " gets back " + formatMoney(value);
-    } else if (value < 0) {
-      item.textContent = name + " owes " + formatMoney(-value);
-    } else {
-      item.textContent = name + " is settled";
-    }
-    balanceList.appendChild(item);
-  }
-
-  // Who pays whom
-  const transfers = calculateSettlements(balances);
-  settlementList.innerHTML = "";
-
-  for (const transfer of transfers) {
-    const item = document.createElement("li");
-    item.textContent =
-      transfer.from + " pays " + transfer.to + " " + formatMoney(transfer.amount);
-    settlementList.appendChild(item);
-  }
-
-  emptySettlement.style.display = transfers.length === 0 ? "block" : "none";
 }
 
 function renderExpenses() {
@@ -142,53 +207,15 @@ function renderExpenses() {
 
   emptyExpenses.style.display = group.expenses.length === 0 ? "block" : "none";
   renderDashboard();
-  renderSettlement();
 }
 
-// ---------- Members ----------
-function handleAddMember() {
-  const name = memberInput.value.trim();
-
-  if (name === "") {
-    errorMessage.textContent = "Name is required.";
-    return;
-  }
-
-  const duplicate = group.members.some(
-    member => member.name.toLowerCase() === name.toLowerCase()
-  );
-  if (duplicate) {
-    errorMessage.textContent = "Member already exists.";
-    return;
-  }
-
-  const newId = group.members.length > 0
-    ? Math.max(...group.members.map(m => m.id)) + 1
-    : 1;
-  group.members.push({ id: newId, name: name });
-  saveGroup(group);
-
-  errorMessage.textContent = "";
-  memberInput.value = "";
-  memberInput.focus();
-  renderMembers();
+function openDashboard() {
+  renderDashboardMembers();
+  renderExpenseFormOptions();
+  renderExpenses();
+  showScreen("dashboard");
 }
 
-groupNameInput.addEventListener("input", function () {
-  group.name = groupNameInput.value.trim();
-  saveGroup(group);
-  renderDashboard();
-});
-
-document.getElementById("addMemberBtn").addEventListener("click", handleAddMember);
-
-memberInput.addEventListener("keydown", function (event) {
-  if (event.key === "Enter") {
-    handleAddMember();
-  }
-});
-
-// ---------- Expenses ----------
 function handleAddExpense() {
   const checked = participantList.querySelectorAll("input:checked");
   const participants = Array.from(checked).map(box => box.value);
@@ -215,18 +242,66 @@ function handleAddExpense() {
   renderExpenses();
 }
 
+// ---------- Settlement ----------
+function renderSettlement() {
+  const balances = calculateBalances(group);
+
+  balanceList.innerHTML = "";
+  for (const name in balances) {
+    const value = balances[name];
+    const item = document.createElement("li");
+
+    if (value > 0) {
+      item.textContent = name + " gets back " + formatMoney(value);
+    } else if (value < 0) {
+      item.textContent = name + " owes " + formatMoney(-value);
+    } else {
+      item.textContent = name + " is settled";
+    }
+    balanceList.appendChild(item);
+  }
+
+  const transfers = calculateSettlements(balances);
+  settlementList.innerHTML = "";
+
+  for (const transfer of transfers) {
+    const item = document.createElement("li");
+    item.textContent =
+      transfer.from + " pays " + transfer.to + " " + formatMoney(transfer.amount);
+    settlementList.appendChild(item);
+  }
+
+  emptySettlement.style.display = transfers.length === 0 ? "block" : "none";
+}
+
+// ---------- Events ----------
+document.getElementById("addMemberBtn").addEventListener("click", handleAddMember);
+
+memberInput.addEventListener("keydown", function (event) {
+  if (event.key === "Enter") {
+    handleAddMember();
+  }
+});
+
+document.getElementById("createGroupBtn").addEventListener("click", handleCreateGroup);
+document.getElementById("newGroupBtn").addEventListener("click", handleNewGroup);
 document.getElementById("addExpenseBtn").addEventListener("click", handleAddExpense);
 
-// ---------- Settlement toggle ----------
-toggleSettlementBtn.addEventListener("click", function () {
-  settlementContent.hidden = !settlementContent.hidden;
-  toggleSettlementBtn.textContent = settlementContent.hidden
-    ? "View Settlement"
-    : "Hide Settlement";
+document.getElementById("viewSettlementBtn").addEventListener("click", function () {
+  renderSettlement();
+  showScreen("settlement");
+});
+
+document.getElementById("backBtn").addEventListener("click", function () {
+  showScreen("dashboard");
 });
 
 // ---------- First draw ----------
 loadGroup(group);
-groupNameInput.value = group.name;
-renderMembers();
-renderExpenses();
+
+if (group.name !== "") {
+  openDashboard();
+} else {
+  renderMembers();
+  showScreen("home");
+}
