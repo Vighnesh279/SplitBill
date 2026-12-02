@@ -1,13 +1,18 @@
 // ---------- Element references ----------
+const groupsScreen = document.getElementById("groupsScreen");
 const homeScreen = document.getElementById("homeScreen");
 const dashboardScreen = document.getElementById("dashboardScreen");
 const settlementScreen = document.getElementById("settlementScreen");
+
+const groupList = document.getElementById("groupList");
+const emptyGroups = document.getElementById("emptyGroups");
 
 const groupNameInput = document.getElementById("groupName");
 const memberInput = document.getElementById("memberName");
 const memberList = document.getElementById("memberList");
 const emptyMembers = document.getElementById("emptyMembers");
 const errorMessage = document.getElementById("errorMessage");
+const cancelCreateBtn = document.getElementById("cancelCreateBtn");
 
 const dashboardTitle = document.getElementById("dashboardTitle");
 const dashboardMembers = document.getElementById("dashboardMembers");
@@ -30,6 +35,7 @@ function formatMoney(value) {
 }
 
 const screens = {
+  groups: groupsScreen,
   home: homeScreen,
   dashboard: dashboardScreen,
   settlement: settlementScreen
@@ -42,7 +48,96 @@ function showScreen(name) {
   window.scrollTo(0, 0);
 }
 
-// ---------- Home screen: members ----------
+// ---------- My Groups screen ----------
+function renderGroupList() {
+  groupList.innerHTML = "";
+
+  for (const item of appData.groups) {
+    const row = document.createElement("li");
+
+    const info = document.createElement("span");
+    info.textContent = item.name + " — " + item.members.length + " members";
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const openBtn = document.createElement("button");
+    openBtn.textContent = "Open";
+    openBtn.addEventListener("click", function () {
+      openGroup(item.id);
+    });
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "Delete";
+    deleteBtn.className = "danger";
+    deleteBtn.addEventListener("click", function () {
+      handleDeleteGroup(item.id);
+    });
+
+    actions.appendChild(openBtn);
+    actions.appendChild(deleteBtn);
+    row.appendChild(info);
+    row.appendChild(actions);
+    groupList.appendChild(row);
+  }
+
+  emptyGroups.style.display = appData.groups.length === 0 ? "block" : "none";
+}
+
+function showGroups() {
+  renderGroupList();
+  showScreen("groups");
+}
+
+function openGroup(id) {
+  const found = appData.groups.find(item => item.id === id);
+  if (!found) {
+    return;
+  }
+
+  group = found;
+  appData.currentGroupId = id;
+  saveData();
+  openDashboard();
+}
+
+function handleDeleteGroup(id) {
+  const target = appData.groups.find(item => item.id === id);
+  if (!target) {
+    return;
+  }
+
+  const sure = confirm('Delete "' + target.name + '" and all its expenses?');
+  if (!sure) {
+    return;
+  }
+
+  appData.groups = appData.groups.filter(item => item.id !== id);
+  if (appData.currentGroupId === id) {
+    appData.currentGroupId = null;
+  }
+  saveData();
+  renderGroupList();
+}
+
+// ---------- Create Group screen ----------
+function startNewGroup() {
+  const newId = appData.groups.length > 0
+    ? Math.max(...appData.groups.map(item => item.id)) + 1
+    : 1;
+
+  // A draft: it is only added to appData when "Create Group" is clicked
+  group = { id: newId, name: "", members: [], expenses: [] };
+
+  groupNameInput.value = "";
+  memberInput.value = "";
+  errorMessage.textContent = "";
+  cancelCreateBtn.hidden = appData.groups.length === 0;
+
+  renderMembers();
+  showScreen("home");
+}
+
 function renderMembers() {
   memberList.innerHTML = "";
 
@@ -105,28 +200,12 @@ function handleCreateGroup() {
   }
 
   group.name = name;
-  group.expenses = [];
-  saveGroup(group);
+  appData.groups.push(group);
+  appData.currentGroupId = group.id;
+  saveData();
 
   errorMessage.textContent = "";
   openDashboard();
-}
-
-function handleNewGroup() {
-  const sure = confirm("Start a new group? The current group will be deleted.");
-  if (!sure) {
-    return;
-  }
-
-  group.name = "";
-  group.members = [];
-  group.expenses = [];
-  clearSavedGroup();
-
-  groupNameInput.value = "";
-  errorMessage.textContent = "";
-  renderMembers();
-  showScreen("home");
 }
 
 // ---------- Dashboard ----------
@@ -197,7 +276,7 @@ function renderExpenses() {
     deleteBtn.textContent = "Delete";
     deleteBtn.addEventListener("click", function () {
       deleteExpense(group, expense.id);
-      saveGroup(group);
+      saveData();
       renderExpenses();
     });
 
@@ -210,6 +289,11 @@ function renderExpenses() {
 }
 
 function openDashboard() {
+  // Clear anything left over from the previous group
+  descriptionInput.value = "";
+  amountInput.value = "";
+  expenseError.textContent = "";
+
   renderDashboardMembers();
   renderExpenseFormOptions();
   renderExpenses();
@@ -232,7 +316,7 @@ function handleAddExpense() {
     return;
   }
 
-  saveGroup(group);
+  saveData();
 
   expenseError.textContent = "";
   descriptionInput.value = "";
@@ -284,7 +368,9 @@ memberInput.addEventListener("keydown", function (event) {
 });
 
 document.getElementById("createGroupBtn").addEventListener("click", handleCreateGroup);
-document.getElementById("newGroupBtn").addEventListener("click", handleNewGroup);
+cancelCreateBtn.addEventListener("click", showGroups);
+document.getElementById("newGroupBtn").addEventListener("click", startNewGroup);
+document.getElementById("myGroupsBtn").addEventListener("click", showGroups);
 document.getElementById("addExpenseBtn").addEventListener("click", handleAddExpense);
 
 document.getElementById("viewSettlementBtn").addEventListener("click", function () {
@@ -297,11 +383,15 @@ document.getElementById("backBtn").addEventListener("click", function () {
 });
 
 // ---------- First draw ----------
-loadGroup(group);
+loadData();
 
-if (group.name !== "") {
+const current = appData.groups.find(item => item.id === appData.currentGroupId);
+
+if (current) {
+  group = current;
   openDashboard();
+} else if (appData.groups.length > 0) {
+  showGroups();
 } else {
-  renderMembers();
-  showScreen("home");
+  startNewGroup();
 }
