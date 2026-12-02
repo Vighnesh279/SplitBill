@@ -121,20 +121,37 @@ button:hover {
   background: var(--primary-dark);
 }
 
-#addExpenseBtn,
-#toggleSettlementBtn {
+.full,
+#addExpenseBtn {
   width: 100%;
   margin-top: 8px;
 }
 
-/* Add Member: input and button on one row */
-#groupSection div {
+/* Rows: input and button side by side */
+.row {
   display: flex;
   gap: 8px;
 }
 
-#groupSection div button {
+.row input {
+  flex: 1;
+}
+
+.row button {
   white-space: nowrap;
+}
+
+.row.buttons button {
+  flex: 1;
+}
+
+button.secondary {
+  background: #eef2ff;
+  color: var(--primary-dark);
+}
+
+button.secondary:hover {
+  background: #c7d2fe;
 }
 
 /* Delete buttons inside the expense list */
@@ -164,19 +181,31 @@ li {
 }
 
 /* Members as small tags */
-#memberList {
+.tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-#memberList li {
+.tags li {
   margin: 0;
   padding: 6px 14px;
   background: #eef2ff;
   color: var(--primary-dark);
   border-radius: 999px;
   font-weight: 600;
+}
+
+.tags button {
+  padding: 0 6px;
+  margin-left: 6px;
+  font-size: 0.9rem;
+  color: var(--primary-dark);
+  background: transparent;
+}
+
+.tags button:hover {
+  background: #c7d2fe;
 }
 
 /* ---------- Messages ---------- */
@@ -206,10 +235,7 @@ li {
   font-size: 1.2rem;
 }
 
-/* ---------- Settlement section ---------- */
-#settlementContent {
-  margin-top: 16px;
-}
+
 
 /* Keep the hidden attribute working even though we set display elsewhere */
 [hidden] {
@@ -226,7 +252,7 @@ li {
     padding: 14px;
   }
 
-  #groupSection div {
+  .row:not(.buttons) {
     flex-direction: column;
   }
 }

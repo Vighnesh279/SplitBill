@@ -23,3 +23,11 @@ function loadGroup(group) {
     console.error("Could not load data:", error);
   }
 }
+
+function clearSavedGroup() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.error("Could not clear data:", error);
+  }
+}
