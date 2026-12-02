@@ -9,7 +9,17 @@
 <body>
   <h1>SplitBill</h1>
 
-  <!-- Screen 1: Home (create a group) -->
+  <!-- Screen: My Groups -->
+  <div id="groupsScreen" hidden>
+    <section>
+      <h2>My Groups</h2>
+      <ul id="groupList"></ul>
+      <p id="emptyGroups">No groups yet.</p>
+      <button id="newGroupBtn" class="full">+ New Group</button>
+    </section>
+  </div>
+
+  <!-- Screen: Create Group -->
   <div id="homeScreen" hidden>
     <section>
       <h2>Create Group</h2>
@@ -29,10 +39,11 @@
 
       <p id="errorMessage"></p>
       <button id="createGroupBtn" class="full">Create Group</button>
+      <button id="cancelCreateBtn" class="full secondary" hidden>Cancel</button>
     </section>
   </div>
 
-  <!-- Screen 2: Dashboard -->
+  <!-- Screen: Dashboard -->
   <div id="dashboardScreen" hidden>
     <section>
       <h2 id="dashboardTitle"></h2>
@@ -41,7 +52,7 @@
 
       <div class="row buttons">
         <button id="viewSettlementBtn">View Settlement</button>
-        <button id="newGroupBtn" class="secondary">New Group</button>
+        <button id="myGroupsBtn" class="secondary">My Groups</button>
       </div>
     </section>
 
@@ -73,7 +84,7 @@
     </section>
   </div>
 
-  <!-- Screen 3: Settlement -->
+  <!-- Screen: Settlement -->
   <div id="settlementScreen" hidden>
     <section>
       <button id="backBtn" class="secondary">← Back</button>

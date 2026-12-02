@@ -1,8 +1,14 @@
 // 1. Live application state (starts empty, populated via the UI)
-const group = {
+let group = {
   name: "",
   members: [],
   expenses: []
+};
+
+// All saved groups, plus the one that was open last
+const appData = {
+  groups: [],
+  currentGroupId: null
 };
 
 // 2. Sample group for testing calculation and rendering logic before the UI is built

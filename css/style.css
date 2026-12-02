@@ -154,6 +154,14 @@ button.secondary:hover {
   background: #c7d2fe;
 }
 
+button.danger {
+  background: var(--danger);
+}
+
+button.danger:hover {
+  background: #b91c1c;
+}
+
 /* Delete buttons inside the expense list */
 #expenseList button {
   padding: 4px 10px;
@@ -209,6 +217,25 @@ li {
 }
 
 /* ---------- Messages ---------- */
+/* My Groups list */
+#groupList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#groupList .actions {
+  display: flex;
+  gap: 8px;
+}
+
+#groupList button {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
 #errorMessage,
 #expenseError {
   min-height: 1.2em;
