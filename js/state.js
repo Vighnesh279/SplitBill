@@ -1,17 +1,20 @@
-// 1. Live application state (starts empty, populated via the UI)
+// The group currently open in the app.
+// It is a "let" because the app switches it to another group when you open or create one.
 let group = {
   name: "",
   members: [],
   expenses: []
 };
 
-// All saved groups, plus the one that was open last
+// Everything that is saved: all groups, plus the id of the one opened last.
+// Each group looks like { id, name, members: [{ id, name }], expenses: [...] }
 const appData = {
   groups: [],
   currentGroupId: null
 };
 
-// 2. Sample group for testing calculation and rendering logic before the UI is built
+// Sample data for testing the logic in the browser console (not used by the app itself).
+// Try: calculateBalances(sampleGroup)
 const sampleGroup = {
   name: "Goa Trip",
   members: [

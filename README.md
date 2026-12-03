@@ -6,32 +6,40 @@ A simple web app that helps a group of friends split shared expenses and see who
 
 ## About
 
-SplitBill takes the expenses a group has shared and works out each person's balance. It then generates a short list of payments that settles everyone up. It runs entirely in the browser, with no server, database or login.
+SplitBill takes the expenses a group has shared and works out each person's balance. It then generates a short list of payments that settles everyone up. It runs entirely in the browser, with no server, database or login. Your data is saved in your own browser.
 
 Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid nothing. SplitBill shows that Arjun, Priya and Sneha each owe Rahul ₹300.
 
 ## Features
 
-- Create a group and add members (duplicate names are blocked)
+- Create multiple groups and switch between them
+- Add members several at a time with commas (`Rahul, Priya, Amit`)
+- Add and remove members after a group is created
+- Duplicate member names are blocked (case-insensitive)
 - Add expenses with a description, amount, payer and participants
 - Equal split between the selected participants
-- Dashboard with the group name, total expenses and expense list
+- Dashboard with the group name, members, total expenses and expense list
 - Delete an expense, with balances updating immediately
 - Balance for every member (gets back / owes / settled)
 - Settlement list showing who pays whom, using as few payments as practical
+- Data is saved automatically in the browser (localStorage)
 - Input validation with clear error messages
+- Separate screens: My Groups, Create Group, Dashboard and Settlement
 - Responsive layout that works on phones
 
 ## Screenshots
 
-![alt text](image.png)
+| My Groups | Dashboard | Settlement |
+| --- | --- | --- |
+| ![My Groups](screenshots/9. Multi-Group_Creation.png) | ![Dashboard](screenshots/7. Dashboard_Update_WithTheExpenses.png) | ![Settlement](screenshots/8. Settlement.png) |
 
 ## Tech Stack
 
 - HTML
 - CSS
 - JavaScript (no frameworks or libraries)
-- Git and GitHub
+- Browser localStorage
+- Git and GitHub, deployed with GitHub Pages
 
 ## How to Run
 
@@ -48,22 +56,32 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 2. A positive balance means the person should receive money. A negative balance means they should pay.
 3. **Settlement** repeatedly matches the person who owes the most with the person who is owed the most. The transfer is the smaller of the two amounts. This continues until everyone is at zero.
 4. Amounts are rounded to 2 decimal places, so a difference of 1 paisa can appear when a bill does not divide evenly.
+5. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
 
 ## Project Structure
 
 ```
-splitbill/
-├── index.html      Page structure
+SplitBill/
+├── index.html        Page structure and the four screens
 ├── css/
-│   └── style.css   Styling and responsive layout
+│   └── style.css     Styling and responsive layout
 ├── js/
-│   ├── state.js    Data structures (group, members, expenses)
-│   ├── logic.js    Calculations: validation, balances, settlements
-│   └── ui.js       Reads input, calls the logic, updates the page
+│   ├── state.js      Data structures (group, app data)
+│   ├── logic.js      Calculations: validation, balances, settlements
+│   ├── storage.js    Saving and loading with localStorage
+│   └── ui.js         Reads input, calls the logic, updates the page
+├── screenshots/      Images used in this README
 └── README.md
 ```
 
-The logic in `logic.js` never touches the page. This keeps it reusable if the interface is later rebuilt (for example in React).
+The logic in `logic.js` never touches the page or the browser storage. This keeps it reusable if the interface is later rebuilt (for example in React).
+
+## Known Limitations
+
+- Data lives in one browser on one device. It is not synced and is lost if the browser data is cleared.
+- Expenses can only have one payer and are always split equally.
+- Expenses store member names, not ids, so members who are part of an expense cannot be removed or renamed.
+- There are no user accounts.
 
 ## Contributors
 
@@ -71,11 +89,11 @@ The logic in `logic.js` never touches the page. This keeps it reusable if the in
 
 ## Future Improvements
 
-- Save data with localStorage
-- Create Group flow and separate screens (Home, Setup, Dashboard, Settlement)
-- Multiple groups per user
 - Multiple payers for a single expense
 - Custom (unequal) split amounts
+- Rename members (needs expenses to store member ids)
+- Edit an existing expense
 - Expense categories, dark mode and charts
-- Login and registration (needs a backend)
+- Export or share a settlement
+- Login, registration and syncing across devices (needs a backend)
 - Rebuild the interface in React
