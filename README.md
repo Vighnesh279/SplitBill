@@ -31,7 +31,7 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 
 | My Groups | Dashboard | Settlement |
 | --- | --- | --- |
-| ![My Groups](screenshots/9. Multi-Group_Creation.png) | ![Dashboard](screenshots/7. Dashboard_Update_WithTheExpenses.png) | ![Settlement](screenshots/8. Settlement.png) |
+| ![My Groups](screenshots/groups.png) | ![Dashboard](screenshots/dashboard.png) | ![Settlement](screenshots/settlement.png) |
 
 ## Tech Stack
 
