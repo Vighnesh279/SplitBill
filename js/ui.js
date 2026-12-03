@@ -29,6 +29,9 @@ const balanceList = document.getElementById("balanceList");
 const settlementList = document.getElementById("settlementList");
 const emptySettlement = document.getElementById("emptySettlement");
 
+const dashMemberInput = document.getElementById("dashMemberName");
+const dashMemberError = document.getElementById("dashMemberError");
+
 // ---------- Helpers ----------
 function formatMoney(value) {
   return "₹" + value.toLocaleString("en-IN");
@@ -138,6 +141,51 @@ function startNewGroup() {
   showScreen("home");
 }
 
+// "Rahul, Priya" -> ["Rahul", "Priya"]. Spaces inside a name are kept.
+function parseNames(text) {
+  return text
+    .split(/[,\n]/)
+    .map(part => part.trim().replace(/\s+/g, " "))
+    .filter(part => part !== "");
+}
+
+// Adds all the names in the text, or none if any of them is invalid
+function addMembersToGroup(text) {
+  const names = parseNames(text);
+
+  if (names.length === 0) {
+    return { success: false, error: "Name is required." };
+  }
+
+  const seen = [];
+  for (const name of names) {
+    if (name.length > 30) {
+      return { success: false, error: '"' + name + '" is too long (maximum 30 characters).' };
+    }
+
+    const lower = name.toLowerCase();
+    const exists =
+      group.members.some(member => member.name.toLowerCase() === lower) ||
+      seen.includes(lower);
+
+    if (exists) {
+      return { success: false, error: name + " already exists." };
+    }
+    seen.push(lower);
+  }
+
+  let nextId = group.members.length > 0
+    ? Math.max(...group.members.map(m => m.id)) + 1
+    : 1;
+
+  for (const name of names) {
+    group.members.push({ id: nextId, name: name });
+    nextId++;
+  }
+
+  return { success: true };
+}
+
 function renderMembers() {
   memberList.innerHTML = "";
 
@@ -161,25 +209,12 @@ function renderMembers() {
 }
 
 function handleAddMember() {
-  const name = memberInput.value.trim();
+  const result = addMembersToGroup(memberInput.value);
 
-  if (name === "") {
-    errorMessage.textContent = "Name is required.";
+  if (!result.success) {
+    errorMessage.textContent = result.error;
     return;
   }
-
-  const duplicate = group.members.some(
-    member => member.name.toLowerCase() === name.toLowerCase()
-  );
-  if (duplicate) {
-    errorMessage.textContent = "Member already exists.";
-    return;
-  }
-
-  const newId = group.members.length > 0
-    ? Math.max(...group.members.map(m => m.id)) + 1
-    : 1;
-  group.members.push({ id: newId, name: name });
 
   errorMessage.textContent = "";
   memberInput.value = "";
@@ -215,8 +250,60 @@ function renderDashboardMembers() {
   for (const member of group.members) {
     const item = document.createElement("li");
     item.textContent = member.name;
+
+    const removeBtn = document.createElement("button");
+    removeBtn.textContent = "✕";
+    removeBtn.setAttribute("aria-label", "Remove " + member.name);
+    removeBtn.addEventListener("click", function () {
+      handleDashboardRemoveMember(member);
+    });
+
+    item.appendChild(removeBtn);
     dashboardMembers.appendChild(item);
   }
+}
+
+function handleDashboardAddMember() {
+  const result = addMembersToGroup(dashMemberInput.value);
+
+  if (!result.success) {
+    dashMemberError.textContent = result.error;
+    return;
+  }
+
+  saveData();
+  dashMemberError.textContent = "";
+  dashMemberInput.value = "";
+  dashMemberInput.focus();
+  renderDashboardMembers();
+  renderExpenseFormOptions();
+}
+
+function handleDashboardRemoveMember(member) {
+  if (group.members.length <= 2) {
+    dashMemberError.textContent = "A group needs at least 2 members.";
+    return;
+  }
+
+  const usedInExpense = group.expenses.some(
+    expense =>
+      expense.paidBy === member.name || expense.splitBetween.includes(member.name)
+  );
+  if (usedInExpense) {
+    dashMemberError.textContent =
+      member.name + " is part of an expense. Delete those expenses first.";
+    return;
+  }
+
+  if (!confirm("Remove " + member.name + " from this group?")) {
+    return;
+  }
+
+  group.members = group.members.filter(m => m.id !== member.id);
+  saveData();
+  dashMemberError.textContent = "";
+  renderDashboardMembers();
+  renderExpenseFormOptions();
 }
 
 function renderExpenseFormOptions() {
@@ -293,6 +380,8 @@ function openDashboard() {
   descriptionInput.value = "";
   amountInput.value = "";
   expenseError.textContent = "";
+  dashMemberInput.value = "";
+  dashMemberError.textContent = "";
 
   renderDashboardMembers();
   renderExpenseFormOptions();
@@ -360,6 +449,13 @@ function renderSettlement() {
 
 // ---------- Events ----------
 document.getElementById("addMemberBtn").addEventListener("click", handleAddMember);
+document.getElementById("dashAddMemberBtn").addEventListener("click", handleDashboardAddMember);
+
+dashMemberInput.addEventListener("keydown", function (event) {
+  if (event.key === "Enter") {
+    handleDashboardAddMember();
+  }
+});
 
 memberInput.addEventListener("keydown", function (event) {
   if (event.key === "Enter") {

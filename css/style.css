@@ -237,7 +237,8 @@ li {
 }
 
 #errorMessage,
-#expenseError {
+#expenseError,
+#dashMemberError {
   min-height: 1.2em;
   margin: 8px 0;
   color: var(--danger);
