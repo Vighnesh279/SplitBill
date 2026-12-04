@@ -1,5 +1,6 @@
 const STORAGE_KEY = "splitbill-data";
 const OLD_STORAGE_KEY = "splitbill-group";
+const BACKUP_KEY = "splitbill-backup-v2";
 
 function saveData() {
   try {
@@ -20,6 +21,60 @@ function isValidGroup(item) {
   );
 }
 
+// Converts expenses that store names ("Rahul") into expenses that store member ids (1).
+// Returns true if anything was changed. Safe to run on data that is already converted.
+function migrateGroupToIds(item) {
+  let changed = false;
+
+  function findId(name) {
+    const lower = String(name).trim().toLowerCase();
+    const member = item.members.find(m => String(m.name).toLowerCase() === lower);
+    return member ? member.id : null;
+  }
+
+  const kept = [];
+
+  for (const expense of item.expenses) {
+    if (!Array.isArray(expense.splitBetween)) {
+      changed = true;
+      console.warn("Dropped a damaged expense:", expense);
+      continue;
+    }
+
+    const alreadyIds =
+      typeof expense.paidBy === "number" &&
+      expense.splitBetween.every(value => typeof value === "number");
+
+    if (alreadyIds) {
+      kept.push(expense);
+      continue;
+    }
+
+    changed = true;
+
+    const paidBy = typeof expense.paidBy === "number" ? expense.paidBy : findId(expense.paidBy);
+    const people = expense.splitBetween
+      .map(value => (typeof value === "number" ? value : findId(value)))
+      .filter(id => id !== null);
+
+    if (paidBy === null || people.length === 0) {
+      console.warn("Dropped an expense that could not be converted:", expense);
+      continue;
+    }
+
+    kept.push({
+      id: expense.id,
+      description: expense.description,
+      amount: expense.amount,
+      paidBy: paidBy,
+      splitBetween: [...new Set(people)]
+    });
+  }
+
+  item.expenses = kept;
+  return changed;
+}
+
 function loadData() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -31,10 +86,25 @@ function loadData() {
         appData.currentGroupId =
           typeof data.currentGroupId === "number" ? data.currentGroupId : null;
       }
+
+      let changed = false;
+      for (const item of appData.groups) {
+        if (migrateGroupToIds(item)) {
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        // Keep a copy of the old data, once, before overwriting it
+        if (localStorage.getItem(BACKUP_KEY) === null) {
+          localStorage.setItem(BACKUP_KEY, saved);
+        }
+        saveData();
+      }
       return;
     }
 
-    // First run of this version: move the old single group into the new format
+    // Very old format: a single group under the old key
     const old = localStorage.getItem(OLD_STORAGE_KEY);
     if (old !== null) {
       const oldGroup = JSON.parse(old);
@@ -45,12 +115,14 @@ function loadData() {
         Array.isArray(oldGroup.members) &&
         Array.isArray(oldGroup.expenses)
       ) {
-        appData.groups.push({
+        const converted = {
           id: 1,
           name: oldGroup.name,
           members: oldGroup.members,
           expenses: oldGroup.expenses
-        });
+        };
+        migrateGroupToIds(converted);
+        appData.groups.push(converted);
         appData.currentGroupId = 1;
         saveData();
       }
@@ -58,5 +130,13 @@ function loadData() {
     }
   } catch (error) {
     console.error("Could not load data:", error);
+  }
+}
+
+function clearSavedGroup() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.error("Could not clear data:", error);
   }
 }

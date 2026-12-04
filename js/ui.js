@@ -287,7 +287,7 @@ function handleDashboardRemoveMember(member) {
 
   const usedInExpense = group.expenses.some(
     expense =>
-      expense.paidBy === member.name || expense.splitBetween.includes(member.name)
+      expense.paidBy === member.id || expense.splitBetween.includes(member.id)
   );
   if (usedInExpense) {
     dashMemberError.textContent =
@@ -307,7 +307,7 @@ function handleDashboardRemoveMember(member) {
 }
 
 function renderExpenseFormOptions() {
-  // "Paid by" dropdown
+  // "Paid by" dropdown (the value is the member id)
   paidBySelect.innerHTML = "";
 
   const placeholder = document.createElement("option");
@@ -317,7 +317,7 @@ function renderExpenseFormOptions() {
 
   for (const member of group.members) {
     const option = document.createElement("option");
-    option.value = member.name;
+    option.value = member.id;
     option.textContent = member.name;
     paidBySelect.appendChild(option);
   }
@@ -329,7 +329,7 @@ function renderExpenseFormOptions() {
     const label = document.createElement("label");
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
-    checkbox.value = member.name;
+    checkbox.value = member.id;
     checkbox.checked = true;
 
     label.appendChild(checkbox);
@@ -353,11 +353,15 @@ function renderExpenses() {
   expenseList.innerHTML = "";
 
   for (const expense of group.expenses) {
+    const payer = getMemberName(group, expense.paidBy);
+    const people = expense.splitBetween
+      .map(id => getMemberName(group, id))
+      .join(", ");
+
     const item = document.createElement("li");
     item.textContent =
       expense.description + " — " + formatMoney(expense.amount) +
-      " (paid by " + expense.paidBy + ", split between " +
-      expense.splitBetween.join(", ") + ") ";
+      " (paid by " + payer + ", split between " + people + ") ";
 
     const deleteBtn = document.createElement("button");
     deleteBtn.textContent = "Delete";
@@ -391,12 +395,12 @@ function openDashboard() {
 
 function handleAddExpense() {
   const checked = participantList.querySelectorAll("input:checked");
-  const participants = Array.from(checked).map(box => box.value);
+  const participants = Array.from(checked).map(box => Number(box.value));
 
   const result = addExpense(group, {
     description: descriptionInput.value,
     amount: parseFloat(amountInput.value),
-    paidBy: paidBySelect.value,
+    paidBy: paidBySelect.value === "" ? null : Number(paidBySelect.value),
     splitBetween: participants
   });
 
@@ -420,8 +424,9 @@ function renderSettlement() {
   const balances = calculateBalances(group);
 
   balanceList.innerHTML = "";
-  for (const name in balances) {
-    const value = balances[name];
+  for (const id in balances) {
+    const name = getMemberName(group, id);
+    const value = balances[id];
     const item = document.createElement("li");
 
     if (value > 0) {
@@ -440,7 +445,8 @@ function renderSettlement() {
   for (const transfer of transfers) {
     const item = document.createElement("li");
     item.textContent =
-      transfer.from + " pays " + transfer.to + " " + formatMoney(transfer.amount);
+      getMemberName(group, transfer.from) + " pays " +
+      getMemberName(group, transfer.to) + " " + formatMoney(transfer.amount);
     settlementList.appendChild(item);
   }
 
