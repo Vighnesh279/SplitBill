@@ -34,6 +34,7 @@ let editingExpenseId = null;
 const balanceList = document.getElementById("balanceList");
 const settlementList = document.getElementById("settlementList");
 const emptySettlement = document.getElementById("emptySettlement");
+const copyMessage = document.getElementById("copyMessage");
 
 const dashMemberInput = document.getElementById("dashMemberName");
 const dashMemberError = document.getElementById("dashMemberError");
@@ -560,11 +561,65 @@ function renderSettlement() {
   }
 
   emptySettlement.style.display = transfers.length === 0 ? "block" : "none";
+  copyMessage.textContent = "";
+}
+
+// The settlement as plain text, for pasting into a chat
+function buildSettlementText() {
+  const transfers = calculateSettlements(calculateBalances(group));
+  const lines = ["SplitBill: " + group.name, ""];
+
+  if (transfers.length === 0) {
+    lines.push("All settled up!");
+  } else {
+    for (const transfer of transfers) {
+      lines.push(
+        getMemberName(group, transfer.from) + " pays " +
+        getMemberName(group, transfer.to) + " " + formatMoney(transfer.amount)
+      );
+    }
+  }
+
+  return lines.join("\n");
+}
+
+// Returns true if the text was copied. Uses the modern clipboard API,
+// and falls back to an older method if the browser blocks it.
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    // fall through to the fallback
+  }
+
+  try {
+    const box = document.createElement("textarea");
+    box.value = text;
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    document.body.appendChild(box);
+    box.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(box);
+    return ok;
+  } catch (error) {
+    return false;
+  }
 }
 
 // ---------- Events ----------
 document.getElementById("addMemberBtn").addEventListener("click", handleAddMember);
 document.getElementById("dashAddMemberBtn").addEventListener("click", handleDashboardAddMember);
+
+document.getElementById("copySettlementBtn").addEventListener("click", async function () {
+  const ok = await copyText(buildSettlementText());
+  copyMessage.textContent = ok ? "Copied!" : "Could not copy. Please select the text manually.";
+
+  setTimeout(function () {
+    copyMessage.textContent = "";
+  }, 2500);
+});
 
 dashMemberInput.addEventListener("keydown", function (event) {
   if (event.key === "Enter") {
