@@ -6,9 +6,33 @@
   --muted: #6b7280;
   --primary: #4f46e5;
   --primary-dark: #4338ca;
+  --accent: #4f46e5;
   --danger: #dc2626;
   --border: #e5e7eb;
   --success: #16a34a;
+  --input-bg: #ffffff;
+  --soft: #eef2ff;
+  --soft-hover: #c7d2fe;
+  --soft-text: #4338ca;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --accent: #a5b4fc;
+  --danger: #dc2626;
+  --border: #334155;
+  --success: #4ade80;
+  --input-bg: #0f172a;
+  --soft: #312e81;
+  --soft-hover: #3730a3;
+  --soft-text: #c7d2fe;
+  color-scheme: dark;
 }
 
 /* ---------- Base ---------- */
@@ -26,9 +50,21 @@ body {
 }
 
 h1 {
-  text-align: center;
-  color: var(--primary);
+  text-align: left;
+  color: var(--accent);
   margin: 8px 0 20px;
+}
+
+.topbar {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar button {
+  margin-bottom: 12px;
 }
 
 h2 {
@@ -68,7 +104,8 @@ select {
   font-size: 1rem;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--input-bg);
+  color: var(--text);
 }
 
 input[type="text"]:focus,
@@ -146,12 +183,12 @@ button:hover {
 }
 
 button.secondary {
-  background: #eef2ff;
-  color: var(--primary-dark);
+  background: var(--soft);
+  color: var(--soft-text);
 }
 
 button.secondary:hover {
-  background: #c7d2fe;
+  background: var(--soft-hover);
 }
 
 button.danger {
@@ -211,8 +248,8 @@ li {
 .tags li {
   margin: 0;
   padding: 6px 14px;
-  background: #eef2ff;
-  color: var(--primary-dark);
+  background: var(--soft);
+  color: var(--soft-text);
   border-radius: 999px;
   font-weight: 600;
 }
@@ -221,12 +258,12 @@ li {
   padding: 0 6px;
   margin-left: 6px;
   font-size: 0.9rem;
-  color: var(--primary-dark);
+  color: var(--soft-text);
   background: transparent;
 }
 
 .tags button:hover {
-  background: #c7d2fe;
+  background: var(--soft-hover);
 }
 
 /* My Groups list */
@@ -273,7 +310,7 @@ li {
 }
 
 #totalAmount {
-  color: var(--primary);
+  color: var(--accent);
   font-size: 1.2rem;
 }
 
