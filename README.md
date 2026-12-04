@@ -14,12 +14,12 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 
 - Create multiple groups and switch between them
 - Add members several at a time with commas (`Rahul, Priya, Amit`)
-- Add and remove members after a group is created
+- Add, rename and remove members after a group is created
 - Duplicate member names are blocked (case-insensitive)
 - Add expenses with a description, amount, payer and participants
+- Edit or delete an expense at any time
 - Equal split between the selected participants
 - Dashboard with the group name, members, total expenses and expense list
-- Delete an expense, with balances updating immediately
 - Balance for every member (gets back / owes / settled)
 - Settlement list showing who pays whom, using as few payments as practical
 - Data is saved automatically in the browser (localStorage)
@@ -56,7 +56,9 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 2. A positive balance means the person should receive money. A negative balance means they should pay.
 3. **Settlement** repeatedly matches the person who owes the most with the person who is owed the most. The transfer is the smaller of the two amounts. This continues until everyone is at zero.
 4. Amounts are rounded to 2 decimal places, so a difference of 1 paisa can appear when a bill does not divide evenly.
-5. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
+5. Expenses refer to members by **id**, not by name. This is why a member can be renamed and every expense, balance and settlement updates automatically.
+6. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
+7. Data saved by older versions is converted automatically when the page opens, and a backup of the old data is kept once.
 
 ## Project Structure
 
@@ -68,9 +70,10 @@ SplitBill/
 ├── js/
 │   ├── state.js      Data structures (group, app data)
 │   ├── logic.js      Calculations: validation, balances, settlements
-│   ├── storage.js    Saving and loading with localStorage
+│   ├── storage.js    Saving, loading and migrating data (localStorage)
 │   └── ui.js         Reads input, calls the logic, updates the page
 ├── screenshots/      Images used in this README
+├── CHANGELOG.md      What each version added
 └── README.md
 ```
 
@@ -80,7 +83,7 @@ The logic in `logic.js` never touches the page or the browser storage. This keep
 
 - Data lives in one browser on one device. It is not synced and is lost if the browser data is cleared.
 - Expenses can only have one payer and are always split equally.
-- Expenses store member names, not ids, so members who are part of an expense cannot be removed or renamed.
+- A member who is part of an expense cannot be removed until those expenses are deleted.
 - There are no user accounts.
 
 ## Contributors
@@ -91,8 +94,6 @@ The logic in `logic.js` never touches the page or the browser storage. This keep
 
 - Multiple payers for a single expense
 - Custom (unequal) split amounts
-- Rename members (needs expenses to store member ids)
-- Edit an existing expense
 - Expense categories, dark mode and charts
 - Export or share a settlement
 - Login, registration and syncing across devices (needs a backend)
