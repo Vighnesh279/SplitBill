@@ -1,4 +1,6 @@
-function addExpense(group, expense) {
+// Checks an expense. On success returns { success: true, value: cleanExpense },
+// on failure returns { success: false, error }. It never changes the group.
+function validateExpense(group, expense) {
   // 1. Description
   if (typeof expense.description !== "string" || expense.description.trim() === "") {
     return { success: false, error: "Description is required." };
@@ -34,18 +36,48 @@ function addExpense(group, expense) {
     return { success: false, error: "A participant is listed more than once." };
   }
 
+  return {
+    success: true,
+    value: {
+      description: expense.description.trim(),
+      amount: expense.amount,
+      paidBy: expense.paidBy,
+      splitBetween: [...expense.splitBetween]
+    }
+  };
+}
+
+function addExpense(group, expense) {
+  const check = validateExpense(group, expense);
+  if (!check.success) {
+    return check;
+  }
+
   // Unique id: highest existing id + 1
   const newId = group.expenses.length > 0
     ? Math.max(...group.expenses.map(e => e.id)) + 1
     : 1;
 
-  group.expenses.push({
-    id: newId,
-    description: expense.description.trim(),
-    amount: expense.amount,
-    paidBy: expense.paidBy,
-    splitBetween: expense.splitBetween
-  });
+  group.expenses.push({ id: newId, ...check.value });
+  return { success: true };
+}
+
+// Replaces the details of an existing expense. Its id and position stay the same.
+function updateExpense(group, expenseId, expense) {
+  const target = group.expenses.find(e => e.id === expenseId);
+  if (!target) {
+    return { success: false, error: "Expense not found." };
+  }
+
+  const check = validateExpense(group, expense);
+  if (!check.success) {
+    return check;
+  }
+
+  target.description = check.value.description;
+  target.amount = check.value.amount;
+  target.paidBy = check.value.paidBy;
+  target.splitBetween = check.value.splitBetween;
   return { success: true };
 }
 
