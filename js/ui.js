@@ -24,6 +24,12 @@ const participantList = document.getElementById("participantList");
 const expenseError = document.getElementById("expenseError");
 const expenseList = document.getElementById("expenseList");
 const emptyExpenses = document.getElementById("emptyExpenses");
+const expenseFormTitle = document.getElementById("expenseFormTitle");
+const addExpenseBtn = document.getElementById("addExpenseBtn");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+// The id of the expense being edited, or null when the form is adding a new one
+let editingExpenseId = null;
 
 const balanceList = document.getElementById("balanceList");
 const settlementList = document.getElementById("settlementList");
@@ -272,6 +278,10 @@ function renderDashboardMembers() {
 }
 
 function handleDashboardAddMember() {
+  if (editingExpenseId !== null) {
+    dashMemberError.textContent = "Save or cancel the expense edit first.";
+    return;
+  }
   const result = addMembersToGroup(dashMemberInput.value);
 
   if (!result.success) {
@@ -288,6 +298,10 @@ function handleDashboardAddMember() {
 }
 
 function handleDashboardRemoveMember(member) {
+  if (editingExpenseId !== null) {
+    dashMemberError.textContent = "Save or cancel the expense edit first.";
+    return;
+  }
   if (group.members.length <= 2) {
     dashMemberError.textContent = "A group needs at least 2 members.";
     return;
@@ -315,6 +329,10 @@ function handleDashboardRemoveMember(member) {
 }
 
 function handleRenameMember(member) {
+  if (editingExpenseId !== null) {
+    dashMemberError.textContent = "Save or cancel the expense edit first.";
+    return;
+  }
   const input = prompt("Rename " + member.name + " to:", member.name);
   if (input === null) {
     return; // cancelled
@@ -403,18 +421,34 @@ function renderExpenses() {
       .join(", ");
 
     const item = document.createElement("li");
+    if (expense.id === editingExpenseId) {
+      item.className = "editing";
+    }
     item.textContent =
       expense.description + " — " + formatMoney(expense.amount) +
       " (paid by " + payer + ", split between " + people + ") ";
+
+    const editBtn = document.createElement("button");
+    editBtn.textContent = "Edit";
+    editBtn.className = "edit";
+    editBtn.addEventListener("click", function () {
+      startEditExpense(expense);
+    });
 
     const deleteBtn = document.createElement("button");
     deleteBtn.textContent = "Delete";
     deleteBtn.addEventListener("click", function () {
       deleteExpense(group, expense.id);
       saveData();
-      renderExpenses();
+
+      if (editingExpenseId === expense.id) {
+        resetExpenseForm(); // also redraws the list
+      } else {
+        renderExpenses();
+      }
     });
 
+    item.appendChild(editBtn);
     item.appendChild(deleteBtn);
     expenseList.appendChild(item);
   }
@@ -423,17 +457,50 @@ function renderExpenses() {
   renderDashboard();
 }
 
-function openDashboard() {
-  // Clear anything left over from the previous group
+// Fills the form with an existing expense and switches it to edit mode
+function startEditExpense(expense) {
+  editingExpenseId = expense.id;
+
+  descriptionInput.value = expense.description;
+  amountInput.value = expense.amount;
+  paidBySelect.value = String(expense.paidBy);
+
+  const boxes = participantList.querySelectorAll("input[type='checkbox']");
+  for (const box of boxes) {
+    box.checked = expense.splitBetween.includes(Number(box.value));
+  }
+
+  expenseFormTitle.textContent = "Edit Expense";
+  addExpenseBtn.textContent = "Save Changes";
+  cancelEditBtn.hidden = false;
+  expenseError.textContent = "";
+
+  renderExpenses(); // highlights the row being edited
+  expenseFormTitle.scrollIntoView({ behavior: "smooth" });
+}
+
+// Puts the form back to "Add Expense" with empty fields
+function resetExpenseForm() {
+  editingExpenseId = null;
+
   descriptionInput.value = "";
   amountInput.value = "";
   expenseError.textContent = "";
+
+  expenseFormTitle.textContent = "Add Expense";
+  addExpenseBtn.textContent = "Add Expense";
+  cancelEditBtn.hidden = true;
+
+  renderExpenseFormOptions(); // empty payer, everyone ticked
+  renderExpenses();
+}
+
+function openDashboard() {
+  resetExpenseForm(); // also cancels an edit left over from another group
   dashMemberInput.value = "";
   dashMemberError.textContent = "";
 
   renderDashboardMembers();
-  renderExpenseFormOptions();
-  renderExpenses();
   showScreen("dashboard");
 }
 
@@ -441,12 +508,16 @@ function handleAddExpense() {
   const checked = participantList.querySelectorAll("input:checked");
   const participants = Array.from(checked).map(box => Number(box.value));
 
-  const result = addExpense(group, {
+  const data = {
     description: descriptionInput.value,
     amount: parseFloat(amountInput.value),
     paidBy: paidBySelect.value === "" ? null : Number(paidBySelect.value),
     splitBetween: participants
-  });
+  };
+
+  const result = editingExpenseId !== null
+    ? updateExpense(group, editingExpenseId, data)
+    : addExpense(group, data);
 
   if (!result.success) {
     expenseError.textContent = result.error;
@@ -454,13 +525,7 @@ function handleAddExpense() {
   }
 
   saveData();
-
-  expenseError.textContent = "";
-  descriptionInput.value = "";
-  amountInput.value = "";
-  paidBySelect.value = "";
-  renderExpenseFormOptions();
-  renderExpenses();
+  resetExpenseForm();
 }
 
 // ---------- Settlement ----------
@@ -518,6 +583,7 @@ cancelCreateBtn.addEventListener("click", showGroups);
 document.getElementById("newGroupBtn").addEventListener("click", startNewGroup);
 document.getElementById("myGroupsBtn").addEventListener("click", showGroups);
 document.getElementById("addExpenseBtn").addEventListener("click", handleAddExpense);
+cancelEditBtn.addEventListener("click", resetExpenseForm);
 
 document.getElementById("viewSettlementBtn").addEventListener("click", function () {
   renderSettlement();
