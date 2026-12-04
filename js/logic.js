@@ -1,54 +1,51 @@
 function addExpense(group, expense) {
-  // 1. Check description is a non-empty string
+  // 1. Description
   if (typeof expense.description !== "string" || expense.description.trim() === "") {
     return { success: false, error: "Description is required." };
   }
 
-  // 2. Check amount is a real number greater than 0
+  // 2. Amount
   if (typeof expense.amount !== "number" || Number.isNaN(expense.amount) || expense.amount <= 0) {
     return { success: false, error: "Amount must be a number greater than 0." };
   }
 
-  // 3. Check paidBy is a non-empty string
-  if (typeof expense.paidBy !== "string" || expense.paidBy.trim() === "") {
-    return { success: false, error: "Payer (paidBy) is required." };
+  // 3. Payer: a member id
+  if (typeof expense.paidBy !== "number") {
+    return { success: false, error: "Payer is required." };
+  }
+  const isPayerMember = group.members.some(member => member.id === expense.paidBy);
+  if (!isPayerMember) {
+    return { success: false, error: "Payer is not a member of this group." };
   }
 
-  const trimmedPayer = expense.paidBy.trim();
-
-  // 4. Check splitBetween is a non-empty array
+  // 4. Participants: a non-empty list of member ids
   if (!Array.isArray(expense.splitBetween) || expense.splitBetween.length === 0) {
     return { success: false, error: "Expense must be split between at least one member." };
   }
 
-  // 5. Check paidBy is an actual member of the group
-  const isPayerMember = group.members.some(member => member.name === trimmedPayer);
-  if (!isPayerMember) {
-    return { success: false, error: `${trimmedPayer} is not a member of this group.` };
-  }
-
-  // 6. Check every participant in splitBetween is an actual member of the group
-  const allValidParticipants = expense.splitBetween.every(name =>
-    typeof name === "string" && group.members.some(member => member.name === name.trim())
+  const allValidParticipants = expense.splitBetween.every(id =>
+    group.members.some(member => member.id === id)
   );
   if (!allValidParticipants) {
     return { success: false, error: "All participants must be members of this group." };
   }
 
-  // Generate unique ID internally (highest existing id + 1)
+  if (new Set(expense.splitBetween).size !== expense.splitBetween.length) {
+    return { success: false, error: "A participant is listed more than once." };
+  }
+
+  // Unique id: highest existing id + 1
   const newId = group.expenses.length > 0
     ? Math.max(...group.expenses.map(e => e.id)) + 1
     : 1;
 
-  const newExpense = {
+  group.expenses.push({
     id: newId,
     description: expense.description.trim(),
     amount: expense.amount,
-    paidBy: trimmedPayer,
-    splitBetween: expense.splitBetween.map(name => name.trim())
-  };
-
-  group.expenses.push(newExpense);
+    paidBy: expense.paidBy,
+    splitBetween: expense.splitBetween
+  });
   return { success: true };
 }
 
@@ -57,11 +54,12 @@ function deleteExpense(group, expenseId) {
   return group;
 }
 
+// Returns { memberId: balance }. Object keys are always text, so ids come back as "1", "2", ...
 function calculateBalances(group) {
   const balances = {};
 
   for (const member of group.members) {
-    balances[member.name] = 0;
+    balances[member.id] = 0;
   }
 
   for (const expense of group.expenses) {
@@ -69,16 +67,22 @@ function calculateBalances(group) {
 
     const share = expense.amount / expense.splitBetween.length;
 
-    for (const person of expense.splitBetween) {
-      balances[person] -= share;
+    for (const id of expense.splitBetween) {
+      balances[id] -= share;
     }
   }
 
-  for (const name in balances) {
-    balances[name] = Math.round(balances[name] * 100) / 100;
+  for (const id in balances) {
+    balances[id] = Math.round(balances[id] * 100) / 100;
   }
 
   return balances;
+}
+
+// Turns an id (number or text) into the member's name
+function getMemberName(group, id) {
+  const member = group.members.find(m => m.id === Number(id));
+  return member ? member.name : "Unknown";
 }
 
 function calculateSettlements(balances) {
