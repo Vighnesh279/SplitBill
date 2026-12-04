@@ -251,6 +251,13 @@ function renderDashboardMembers() {
     const item = document.createElement("li");
     item.textContent = member.name;
 
+    const renameBtn = document.createElement("button");
+    renameBtn.textContent = "✎";
+    renameBtn.setAttribute("aria-label", "Rename " + member.name);
+    renameBtn.addEventListener("click", function () {
+      handleRenameMember(member);
+    });
+
     const removeBtn = document.createElement("button");
     removeBtn.textContent = "✕";
     removeBtn.setAttribute("aria-label", "Remove " + member.name);
@@ -258,6 +265,7 @@ function renderDashboardMembers() {
       handleDashboardRemoveMember(member);
     });
 
+    item.appendChild(renameBtn);
     item.appendChild(removeBtn);
     dashboardMembers.appendChild(item);
   }
@@ -304,6 +312,42 @@ function handleDashboardRemoveMember(member) {
   dashMemberError.textContent = "";
   renderDashboardMembers();
   renderExpenseFormOptions();
+}
+
+function handleRenameMember(member) {
+  const input = prompt("Rename " + member.name + " to:", member.name);
+  if (input === null) {
+    return; // cancelled
+  }
+
+  const newName = input.trim().replace(/\s+/g, " ");
+
+  if (newName === "") {
+    dashMemberError.textContent = "Name is required.";
+    return;
+  }
+  if (newName.length > 30) {
+    dashMemberError.textContent = "Name is too long (maximum 30 characters).";
+    return;
+  }
+
+  // Duplicate check ignores the member being renamed
+  const lower = newName.toLowerCase();
+  const exists = group.members.some(
+    m => m.id !== member.id && m.name.toLowerCase() === lower
+  );
+  if (exists) {
+    dashMemberError.textContent = newName + " already exists.";
+    return;
+  }
+
+  member.name = newName;
+  saveData();
+
+  dashMemberError.textContent = "";
+  renderDashboardMembers();
+  renderExpenseFormOptions();
+  renderExpenses();
 }
 
 function renderExpenseFormOptions() {
