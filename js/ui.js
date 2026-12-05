@@ -20,6 +20,10 @@ const totalAmount = document.getElementById("totalAmount");
 const descriptionInput = document.getElementById("expenseDescription");
 const amountInput = document.getElementById("expenseAmount");
 const paidBySelect = document.getElementById("expensePaidBy");
+const payerModeSelect = document.getElementById("payerMode");
+const payerValues = document.getElementById("payerValues");
+const payerHint = document.getElementById("payerHint");
+
 const participantList = document.getElementById("participantList");
 const expenseError = document.getElementById("expenseError");
 const expenseList = document.getElementById("expenseList");
@@ -388,6 +392,88 @@ function handleRenameMember(member) {
   renderExpenses();
 }
 
+// One number box per member, for the exact / percentage / share modes
+function renderPayerRows() {
+  payerValues.innerHTML = "";
+
+  for (const member of group.members) {
+    const row = document.createElement("div");
+    row.className = "value-row";
+
+    const name = document.createElement("span");
+    name.textContent = member.name;
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "any";
+    input.dataset.memberId = member.id;
+    input.setAttribute("aria-label", "Amount for " + member.name);
+    input.addEventListener("input", updatePayerHint);
+
+    row.appendChild(name);
+    row.appendChild(input);
+    payerValues.appendChild(row);
+  }
+}
+
+// Reads the filled-in boxes. Blank or 0 means "this person did not pay".
+function readPayerEntries() {
+  const entries = [];
+
+  for (const box of payerValues.querySelectorAll("input")) {
+    const raw = box.value.trim();
+    if (raw === "" || Number(raw) === 0) {
+      continue;
+    }
+    entries.push({ id: Number(box.dataset.memberId), value: Number(raw) });
+  }
+
+  return entries;
+}
+
+// Shows the running total under the boxes
+function updatePayerHint() {
+  const mode = payerModeSelect.value;
+
+  if (mode === "single") {
+    payerHint.textContent = "";
+    return;
+  }
+
+  const entries = readPayerEntries();
+  const sum = entries.reduce((total, entry) => total + entry.value, 0);
+  const rounded = Math.round(sum * 100) / 100;
+
+  if (mode === "exact") {
+    const amount = parseFloat(amountInput.value);
+    payerHint.textContent = Number.isNaN(amount)
+      ? "Entered: " + formatMoney(rounded)
+      : "Entered: " + formatMoney(rounded) + " of " + formatMoney(amount);
+  } else if (mode === "percent") {
+    payerHint.textContent = "Entered: " + rounded + "% of 100%";
+  } else {
+    payerHint.textContent =
+      "Total shares: " + rounded + ". Leave blank for anyone who did not pay.";
+  }
+}
+
+// Shows the dropdown for "One person", or the number boxes for the other modes
+function updatePayerView() {
+  const mode = payerModeSelect.value;
+  const single = mode === "single";
+
+  paidBySelect.hidden = !single;
+  payerValues.hidden = single;
+
+  const placeholder = mode === "exact" ? "₹" : mode === "percent" ? "%" : "shares";
+  for (const box of payerValues.querySelectorAll("input")) {
+    box.placeholder = placeholder;
+  }
+
+  updatePayerHint();
+}
+
 function renderExpenseFormOptions() {
   // "Paid by" dropdown (the value is the member id)
   paidBySelect.innerHTML = "";
@@ -419,6 +505,8 @@ function renderExpenseFormOptions() {
     participantList.appendChild(label);
     participantList.appendChild(document.createElement("br"));
   }
+  renderPayerRows();
+  updatePayerView();
 }
 
 function renderDashboard() {
@@ -481,8 +569,19 @@ function startEditExpense(expense) {
 
   descriptionInput.value = expense.description;
   amountInput.value = expense.amount;
-  paidBySelect.value = String(expense.payers[0].id);
 
+  // Paid by
+  payerModeSelect.value = expense.payerMode;
+  paidBySelect.value =
+    expense.payerMode === "single" ? String(expense.payers[0].id) : "";
+
+  for (const box of payerValues.querySelectorAll("input")) {
+    const found = expense.payers.find(entry => entry.id === Number(box.dataset.memberId));
+    box.value = found && found.value !== undefined ? found.value : "";
+  }
+  updatePayerView();
+
+  // Split between (still equal for now)
   const boxes = participantList.querySelectorAll("input[type='checkbox']");
   for (const box of boxes) {
     box.checked = expense.splits.some(entry => entry.id === Number(box.value));
@@ -508,6 +607,7 @@ function resetExpenseForm() {
   expenseFormTitle.textContent = "Add Expense";
   addExpenseBtn.textContent = "Add Expense";
   cancelEditBtn.hidden = true;
+  payerModeSelect.value = "single";
 
   renderExpenseFormOptions(); // empty payer, everyone ticked
   renderExpenses();
@@ -526,11 +626,19 @@ function handleAddExpense() {
   const checked = participantList.querySelectorAll("input:checked");
   const participants = Array.from(checked).map(box => Number(box.value));
 
+  const payerMode = payerModeSelect.value;
+  let payers;
+  if (payerMode === "single") {
+    payers = paidBySelect.value === "" ? [] : [{ id: Number(paidBySelect.value) }];
+  } else {
+    payers = readPayerEntries();
+  }
+
   const data = {
     description: descriptionInput.value,
     amount: parseFloat(amountInput.value),
-    payerMode: "single",
-    payers: paidBySelect.value === "" ? [] : [{ id: Number(paidBySelect.value) }],
+    payerMode: payerMode,
+    payers: payers,
     splitMode: "equal",
     splits: participants.map(id => ({ id: id }))
   };
@@ -667,6 +775,9 @@ document.getElementById("viewSettlementBtn").addEventListener("click", function 
 document.getElementById("backBtn").addEventListener("click", function () {
   showScreen("dashboard");
 });
+
+payerModeSelect.addEventListener("change", updatePayerView);
+amountInput.addEventListener("input", updatePayerHint);
 
 // ---------- First draw ----------
 loadData();
