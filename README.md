@@ -12,18 +12,27 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 
 ## Features
 
+**Groups and members**
 - Create multiple groups and switch between them
 - Add members several at a time with commas (`Rahul, Priya, Amit`)
 - Add, rename and remove members after a group is created
 - Duplicate member names are blocked (case-insensitive)
-- Add expenses with a description, amount, payer and participants
-- Edit or delete an expense at any time
-- Equal split between the selected participants
-- Dashboard with the group name, members, total expenses and expense list
+
+**Expenses**
+- Add, edit and delete expenses
+- **Paid by:** one person, exact amounts, percentages or share ratio
+- **Split between:** equally, exact amounts, percentages or share ratio
+- The two options can be combined freely (for example, two people paid exact amounts and the cost is split 2:1:1)
+- Live totals while typing, and clear errors when the numbers do not add up
+
+**Balances and settlement**
 - Balance for every member (gets back / owes / settled)
 - Settlement list showing who pays whom, using as few payments as practical
+- Copy the settlement as text, ready to paste into a chat
+
+**General**
 - Data is saved automatically in the browser (localStorage)
-- Input validation with clear error messages
+- Light and dark mode, remembered between visits
 - Separate screens: My Groups, Create Group, Dashboard and Settlement
 - Responsive layout that works on phones
 
@@ -33,10 +42,14 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 | --- | --- | --- |
 | ![My Groups](screenshots/groups.png) | ![Dashboard](screenshots/dashboard.png) | ![Settlement](screenshots/settlement.png) |
 
+| Payer options | Payer options | Dark mode |
+| --- | --- | --- |
+| ![Payer options](screenshots/7.%20ExpensePayerSelection.png) | ![Split Options](screenshots/8.%20ExpenseSplitSelection.png) | ![Dark mode](screenshots/dark.png) |
+
 ## Tech Stack
 
 - HTML
-- CSS
+- CSS (CSS variables for theming, flexbox, media queries)
 - JavaScript (no frameworks or libraries)
 - Browser localStorage
 - Git and GitHub, deployed with GitHub Pages
@@ -55,10 +68,11 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 1. **Balance** for each person = amount they paid − their share of every expense they took part in.
 2. A positive balance means the person should receive money. A negative balance means they should pay.
 3. **Settlement** repeatedly matches the person who owes the most with the person who is owed the most. The transfer is the smaller of the two amounts. This continues until everyone is at zero.
-4. Amounts are rounded to 2 decimal places, so a difference of 1 paisa can appear when a bill does not divide evenly.
-5. Expenses refer to members by **id**, not by name. This is why a member can be renamed and every expense, balance and settlement updates automatically.
-6. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
-7. Data saved by older versions is converted automatically when the page opens, and a backup of the old data is kept once.
+4. **Money is calculated in whole paise** (₹1 = 100 paise). When an amount does not divide evenly, the leftover paise are handed out one by one, so every split adds up exactly and all balances sum to zero.
+5. Each expense stores a **payer mode** and a **split mode** (single or equal, exact amounts, percentage, share ratio) together with what the user typed. One function turns any mode into exact amounts, and the form rejects totals that do not match.
+6. Expenses refer to members by **id**, not by name. This is why a member can be renamed and every expense, balance and settlement updates automatically.
+7. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
+8. Data saved by older versions is converted automatically when the page opens, and a backup of the old data is kept once.
 
 ## Project Structure
 
@@ -66,10 +80,11 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 SplitBill/
 ├── index.html        Page structure and the four screens
 ├── css/
-│   └── style.css     Styling and responsive layout
+│   └── style.css     Styling, themes and responsive layout
 ├── js/
+│   ├── theme.js      Light and dark mode
 │   ├── state.js      Data structures (group, app data)
-│   ├── logic.js      Calculations: validation, balances, settlements
+│   ├── logic.js      Calculations: validation, shares, balances, settlements
 │   ├── storage.js    Saving, loading and migrating data (localStorage)
 │   └── ui.js         Reads input, calls the logic, updates the page
 ├── screenshots/      Images used in this README
@@ -82,8 +97,8 @@ The logic in `logic.js` never touches the page or the browser storage. This keep
 ## Known Limitations
 
 - Data lives in one browser on one device. It is not synced and is lost if the browser data is cleared.
-- Expenses can only have one payer and are always split equally.
 - A member who is part of an expense cannot be removed until those expenses are deleted.
+- All amounts are in rupees (₹).
 - There are no user accounts.
 
 ## Contributors
@@ -92,9 +107,7 @@ The logic in `logic.js` never touches the page or the browser storage. This keep
 
 ## Future Improvements
 
-- Multiple payers for a single expense
-- Custom (unequal) split amounts
-- Expense categories, dark mode and charts
-- Export or share a settlement
+- Expense categories and charts
+- Export to a file or share as an image
 - Login, registration and syncing across devices (needs a backend)
 - Rebuild the interface in React

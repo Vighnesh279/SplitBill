@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.0
+
+- Multiple payers: "Paid by" can be one person, exact amounts, percentages or share ratio
+- Custom splits: "Split between" can be equal, exact amounts, percentages or share ratio
+- Money is calculated in whole paise, so splits always add up exactly and balances sum to zero
+- Copy the settlement as text from the Settlement screen
+- Dark mode with a saved preference (follows the device setting on the first visit)
+- Saved data is migrated automatically to the new expense format, with a one-time backup
+
 ## v3.0
 
 - Expenses now store member ids instead of names (saved data is migrated automatically, with a one-time backup)
