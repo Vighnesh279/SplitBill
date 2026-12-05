@@ -88,10 +88,20 @@
       <div id="payerValues" hidden></div>
       <p id="payerHint" class="hint"></p>
 
-      <fieldset>
-        <legend>Split between</legend>
+      <label for="splitMode">Split between</label>
+      <select id="splitMode">
+        <option value="equal">Equally</option>
+        <option value="exact">Exact amounts</option>
+        <option value="percent">Percentage</option>
+        <option value="shares">Share ratio</option>
+      </select>
+
+      <fieldset id="splitEqualBox">
+        <legend>Who shared it</legend>
         <div id="participantList"></div>
       </fieldset>
+      <div id="splitValues" hidden></div>
+      <p id="splitHint" class="hint"></p>
 
       <button id="addExpenseBtn">Add Expense</button>
       <button id="cancelEditBtn" class="full secondary" hidden>Cancel</button>
