@@ -1,6 +1,7 @@
 const STORAGE_KEY = "splitbill-data";
 const OLD_STORAGE_KEY = "splitbill-group";
 const BACKUP_KEY = "splitbill-backup-v2";
+const BACKUP_KEY_V3 = "splitbill-backup-v3";
 
 function saveData() {
   try {
@@ -21,7 +22,7 @@ function isValidGroup(item) {
   );
 }
 
-// Converts expenses that store names ("Rahul") into expenses that store member ids (1).
+// Step 1: expenses that store names ("Rahul") -> expenses that store member ids (1).
 // Returns true if anything was changed. Safe to run on data that is already converted.
 function migrateGroupToIds(item) {
   let changed = false;
@@ -35,6 +36,12 @@ function migrateGroupToIds(item) {
   const kept = [];
 
   for (const expense of item.expenses) {
+    // Already in the newest format: leave it alone
+    if (Array.isArray(expense.payers) && Array.isArray(expense.splits)) {
+      kept.push(expense);
+      continue;
+    }
+
     if (!Array.isArray(expense.splitBetween)) {
       changed = true;
       console.warn("Dropped a damaged expense:", expense);
@@ -75,6 +82,44 @@ function migrateGroupToIds(item) {
   return changed;
 }
 
+// Step 2: { paidBy, splitBetween } -> { payerMode, payers, splitMode, splits }.
+// Returns true if anything was changed. Safe to run on data that is already converted.
+function migrateGroupToModes(item) {
+  let changed = false;
+  const kept = [];
+
+  for (const expense of item.expenses) {
+    if (Array.isArray(expense.payers) && Array.isArray(expense.splits)) {
+      kept.push(expense);
+      continue;
+    }
+
+    changed = true;
+
+    if (
+      typeof expense.paidBy !== "number" ||
+      !Array.isArray(expense.splitBetween) ||
+      expense.splitBetween.length === 0
+    ) {
+      console.warn("Dropped an expense that could not be converted:", expense);
+      continue;
+    }
+
+    kept.push({
+      id: expense.id,
+      description: expense.description,
+      amount: expense.amount,
+      payerMode: "single",
+      payers: [{ id: expense.paidBy }],
+      splitMode: "equal",
+      splits: expense.splitBetween.map(id => ({ id: id }))
+    });
+  }
+
+  item.expenses = kept;
+  return changed;
+}
+
 function loadData() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -87,18 +132,26 @@ function loadData() {
           typeof data.currentGroupId === "number" ? data.currentGroupId : null;
       }
 
-      let changed = false;
+      let idsChanged = false;
+      let modesChanged = false;
+
       for (const item of appData.groups) {
         if (migrateGroupToIds(item)) {
-          changed = true;
+          idsChanged = true;
+        }
+        if (migrateGroupToModes(item)) {
+          modesChanged = true;
         }
       }
 
-      if (changed) {
-        // Keep a copy of the old data, once, before overwriting it
-        if (localStorage.getItem(BACKUP_KEY) === null) {
-          localStorage.setItem(BACKUP_KEY, saved);
-        }
+      // Keep a copy of the data from before each migration, once
+      if (idsChanged && localStorage.getItem(BACKUP_KEY) === null) {
+        localStorage.setItem(BACKUP_KEY, saved);
+      }
+      if (modesChanged && localStorage.getItem(BACKUP_KEY_V3) === null) {
+        localStorage.setItem(BACKUP_KEY_V3, saved);
+      }
+      if (idsChanged || modesChanged) {
         saveData();
       }
       return;
@@ -122,6 +175,7 @@ function loadData() {
           expenses: oldGroup.expenses
         };
         migrateGroupToIds(converted);
+        migrateGroupToModes(converted);
         appData.groups.push(converted);
         appData.currentGroupId = 1;
         saveData();

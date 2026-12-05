@@ -44,6 +44,25 @@ function formatMoney(value) {
   return "₹" + value.toLocaleString("en-IN");
 }
 
+// "Rahul", "Rahul ₹800", "Rahul 60%" or "Rahul ×2", depending on the mode
+function describeEntries(entries, mode) {
+  return entries
+    .map(function (entry) {
+      const name = getMemberName(group, entry.id);
+      if (mode === "exact") {
+        return name + " " + formatMoney(entry.value);
+      }
+      if (mode === "percent") {
+        return name + " " + entry.value + "%";
+      }
+      if (mode === "shares") {
+        return name + " ×" + entry.value;
+      }
+      return name;
+    })
+    .join(", ");
+}
+
 const screens = {
   groups: groupsScreen,
   home: homeScreen,
@@ -309,9 +328,9 @@ function handleDashboardRemoveMember(member) {
   }
 
   const usedInExpense = group.expenses.some(
-    expense =>
-      expense.paidBy === member.id || expense.splitBetween.includes(member.id)
+    expense => expenseInvolves(expense, member.id)
   );
+
   if (usedInExpense) {
     dashMemberError.textContent =
       member.name + " is part of an expense. Delete those expenses first.";
@@ -416,10 +435,8 @@ function renderExpenses() {
   expenseList.innerHTML = "";
 
   for (const expense of group.expenses) {
-    const payer = getMemberName(group, expense.paidBy);
-    const people = expense.splitBetween
-      .map(id => getMemberName(group, id))
-      .join(", ");
+    const payer = describeEntries(expense.payers, expense.payerMode);
+    const people = describeEntries(expense.splits, expense.splitMode);
 
     const item = document.createElement("li");
     if (expense.id === editingExpenseId) {
@@ -464,11 +481,11 @@ function startEditExpense(expense) {
 
   descriptionInput.value = expense.description;
   amountInput.value = expense.amount;
-  paidBySelect.value = String(expense.paidBy);
+  paidBySelect.value = String(expense.payers[0].id);
 
   const boxes = participantList.querySelectorAll("input[type='checkbox']");
   for (const box of boxes) {
-    box.checked = expense.splitBetween.includes(Number(box.value));
+    box.checked = expense.splits.some(entry => entry.id === Number(box.value));
   }
 
   expenseFormTitle.textContent = "Edit Expense";
@@ -512,8 +529,10 @@ function handleAddExpense() {
   const data = {
     description: descriptionInput.value,
     amount: parseFloat(amountInput.value),
-    paidBy: paidBySelect.value === "" ? null : Number(paidBySelect.value),
-    splitBetween: participants
+    payerMode: "single",
+    payers: paidBySelect.value === "" ? [] : [{ id: Number(paidBySelect.value) }],
+    splitMode: "equal",
+    splits: participants.map(id => ({ id: id }))
   };
 
   const result = editingExpenseId !== null

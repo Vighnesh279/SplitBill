@@ -1,3 +1,125 @@
+// ---------- Money helpers ----------
+// All calculations use whole paise (₹1 = 100 paise) so nothing is lost to decimals.
+
+const PAYER_MODES = ["single", "exact", "percent", "shares"];
+const SPLIT_MODES = ["equal", "exact", "percent", "shares"];
+
+function toPaise(rupees) {
+  return Math.round(rupees * 100);
+}
+
+function rupeesText(paise) {
+  return "₹" + (paise / 100).toLocaleString("en-IN");
+}
+
+// Shares out totalPaise in proportion to the weights.
+// Each person gets the rounded-down amount; the leftover paise go one by one
+// to the people with the biggest fractions, so the result always adds up exactly.
+function allocateByWeights(totalPaise, weights) {
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+  const exact = weights.map(w => (totalPaise * w) / totalWeight);
+  const result = exact.map(value => Math.floor(value));
+
+  let leftover = totalPaise - result.reduce((sum, v) => sum + v, 0);
+
+  const order = exact
+    .map((value, index) => ({ index: index, fraction: value - Math.floor(value) }))
+    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
+
+  for (let i = 0; leftover > 0; i++) {
+    result[order[i % order.length].index] += 1;
+    leftover--;
+  }
+
+  return result;
+}
+
+// Turns entries into exact amounts in paise.
+// Returns { success: true, paise: { memberId: amount } } or { success: false, error }.
+function resolveShares(total, mode, entries) {
+  const totalPaise = toPaise(total);
+  let amounts;
+
+  if (mode === "single") {
+    amounts = [totalPaise];
+  } else if (mode === "equal") {
+    amounts = allocateByWeights(totalPaise, entries.map(() => 1));
+  } else if (mode === "exact") {
+    amounts = entries.map(entry => toPaise(entry.value));
+    const sum = amounts.reduce((s, v) => s + v, 0);
+    if (sum !== totalPaise) {
+      return {
+        success: false,
+        error: "The amounts add up to " + rupeesText(sum) +
+          ", but the expense is " + rupeesText(totalPaise) + "."
+      };
+    }
+  } else if (mode === "percent") {
+    const sum = entries.reduce((s, entry) => s + entry.value, 0);
+    if (Math.round(sum * 100) !== 10000) {
+      return {
+        success: false,
+        error: "The percentages add up to " + Math.round(sum * 100) / 100 +
+          "%, but they must add up to 100%."
+      };
+    }
+    amounts = allocateByWeights(totalPaise, entries.map(entry => entry.value));
+  } else if (mode === "shares") {
+    amounts = allocateByWeights(totalPaise, entries.map(entry => entry.value));
+  } else {
+    return { success: false, error: "Unknown option." };
+  }
+
+  const paise = {};
+  entries.forEach(function (entry, index) {
+    paise[entry.id] = amounts[index];
+  });
+  return { success: true, paise: paise };
+}
+
+// ---------- Validation ----------
+
+// Checks a list of { id, value? } entries. Returns an error message, or null if fine.
+function checkEntries(group, entries, mode, emptyMessage) {
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return emptyMessage;
+  }
+
+  const seen = new Set();
+  for (const entry of entries) {
+    if (!entry || typeof entry.id !== "number") {
+      return "Invalid member.";
+    }
+    if (!group.members.some(member => member.id === entry.id)) {
+      return "All members must belong to this group.";
+    }
+    if (seen.has(entry.id)) {
+      return "A member is listed more than once.";
+    }
+    seen.add(entry.id);
+
+    if (mode !== "single" && mode !== "equal") {
+      if (typeof entry.value !== "number" || !Number.isFinite(entry.value) || entry.value <= 0) {
+        return "Every value must be a number greater than 0.";
+      }
+    }
+  }
+
+  if (mode === "single" && entries.length !== 1) {
+    return "Choose exactly one payer.";
+  }
+
+  return null;
+}
+
+// Keeps only what is needed: { id } for single/equal, { id, value } for the other modes
+function cleanEntries(entries, mode) {
+  const hasValue = mode !== "single" && mode !== "equal";
+  return entries.map(entry =>
+    hasValue ? { id: entry.id, value: entry.value } : { id: entry.id }
+  );
+}
+
 // Checks an expense. On success returns { success: true, value: cleanExpense },
 // on failure returns { success: false, error }. It never changes the group.
 function validateExpense(group, expense) {
@@ -6,34 +128,47 @@ function validateExpense(group, expense) {
     return { success: false, error: "Description is required." };
   }
 
-  // 2. Amount
+  // 2. Amount: a positive number with at most 2 decimal places
   if (typeof expense.amount !== "number" || Number.isNaN(expense.amount) || expense.amount <= 0) {
     return { success: false, error: "Amount must be a number greater than 0." };
   }
-
-  // 3. Payer: a member id
-  if (typeof expense.paidBy !== "number") {
-    return { success: false, error: "Payer is required." };
-  }
-  const isPayerMember = group.members.some(member => member.id === expense.paidBy);
-  if (!isPayerMember) {
-    return { success: false, error: "Payer is not a member of this group." };
+  if (Math.abs(expense.amount * 100 - Math.round(expense.amount * 100)) > 0.000001) {
+    return { success: false, error: "Amount can have at most 2 decimal places." };
   }
 
-  // 4. Participants: a non-empty list of member ids
-  if (!Array.isArray(expense.splitBetween) || expense.splitBetween.length === 0) {
-    return { success: false, error: "Expense must be split between at least one member." };
+  // 3. Modes
+  if (!PAYER_MODES.includes(expense.payerMode)) {
+    return { success: false, error: "Invalid payer option." };
+  }
+  if (!SPLIT_MODES.includes(expense.splitMode)) {
+    return { success: false, error: "Invalid split option." };
   }
 
-  const allValidParticipants = expense.splitBetween.every(id =>
-    group.members.some(member => member.id === id)
+  // 4. Entries
+  const payerProblem = checkEntries(
+    group, expense.payers, expense.payerMode, "Payer is required."
   );
-  if (!allValidParticipants) {
-    return { success: false, error: "All participants must be members of this group." };
+  if (payerProblem) {
+    return { success: false, error: payerProblem };
   }
 
-  if (new Set(expense.splitBetween).size !== expense.splitBetween.length) {
-    return { success: false, error: "A participant is listed more than once." };
+  const splitProblem = checkEntries(
+    group, expense.splits, expense.splitMode,
+    "Expense must be split between at least one member."
+  );
+  if (splitProblem) {
+    return { success: false, error: splitProblem };
+  }
+
+  // 5. The totals must match the expense amount
+  const paid = resolveShares(expense.amount, expense.payerMode, expense.payers);
+  if (!paid.success) {
+    return { success: false, error: "Paid by: " + paid.error };
+  }
+
+  const owed = resolveShares(expense.amount, expense.splitMode, expense.splits);
+  if (!owed.success) {
+    return { success: false, error: "Split: " + owed.error };
   }
 
   return {
@@ -41,11 +176,15 @@ function validateExpense(group, expense) {
     value: {
       description: expense.description.trim(),
       amount: expense.amount,
-      paidBy: expense.paidBy,
-      splitBetween: [...expense.splitBetween]
+      payerMode: expense.payerMode,
+      payers: cleanEntries(expense.payers, expense.payerMode),
+      splitMode: expense.splitMode,
+      splits: cleanEntries(expense.splits, expense.splitMode)
     }
   };
 }
+
+// ---------- Expenses ----------
 
 function addExpense(group, expense) {
   const check = validateExpense(group, expense);
@@ -74,10 +213,7 @@ function updateExpense(group, expenseId, expense) {
     return check;
   }
 
-  target.description = check.value.description;
-  target.amount = check.value.amount;
-  target.paidBy = check.value.paidBy;
-  target.splitBetween = check.value.splitBetween;
+  Object.assign(target, check.value);
   return { success: true };
 }
 
@@ -86,28 +222,45 @@ function deleteExpense(group, expenseId) {
   return group;
 }
 
+// True if the member paid for, or shares in, this expense
+function expenseInvolves(expense, memberId) {
+  return (
+    expense.payers.some(entry => entry.id === memberId) ||
+    expense.splits.some(entry => entry.id === memberId)
+  );
+}
+
+// ---------- Balances and settlement ----------
+
 // Returns { memberId: balance }. Object keys are always text, so ids come back as "1", "2", ...
 function calculateBalances(group) {
-  const balances = {};
+  const paise = {};
 
   for (const member of group.members) {
-    balances[member.id] = 0;
+    paise[member.id] = 0;
   }
 
   for (const expense of group.expenses) {
-    balances[expense.paidBy] += expense.amount;
+    const paid = resolveShares(expense.amount, expense.payerMode, expense.payers);
+    const owed = resolveShares(expense.amount, expense.splitMode, expense.splits);
 
-    const share = expense.amount / expense.splitBetween.length;
+    if (!paid.success || !owed.success) {
+      console.warn("Skipped an expense that does not add up:", expense);
+      continue;
+    }
 
-    for (const id of expense.splitBetween) {
-      balances[id] -= share;
+    for (const id in paid.paise) {
+      paise[id] += paid.paise[id];
+    }
+    for (const id in owed.paise) {
+      paise[id] -= owed.paise[id];
     }
   }
 
-  for (const id in balances) {
-    balances[id] = Math.round(balances[id] * 100) / 100;
+  const balances = {};
+  for (const id in paise) {
+    balances[id] = paise[id] / 100;
   }
-
   return balances;
 }
 
