@@ -224,6 +224,33 @@ button.danger:hover {
   outline: 2px solid var(--primary);
 }
 
+/* ---------- Payer / split value rows ---------- */
+#expensePaidBy {
+  margin-top: 8px;
+}
+
+.value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.value-row span {
+  flex: 1;
+}
+
+.value-row input[type="number"] {
+  width: 130px;
+}
+
+.hint {
+  min-height: 1.2em;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 /* ---------- Lists ---------- */
 ul {
   list-style: none;
