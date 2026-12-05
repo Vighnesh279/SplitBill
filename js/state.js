@@ -24,15 +24,19 @@ const sampleGroup = {
       id: 101,
       description: "Villa Booking",
       amount: 8000,
-      paidBy: 1,
-      splitBetween: [1, 2, 3, 4]
+      payerMode: "single",
+      payers: [{ id: 1 }],
+      splitMode: "equal",
+      splits: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
     },
     {
       id: 102,
       description: "Scooter Rentals",
       amount: 1600,
-      paidBy: 2,
-      splitBetween: [2, 3]
+      payerMode: "single",
+      payers: [{ id: 2 }],
+      splitMode: "equal",
+      splits: [{ id: 2 }, { id: 3 }]
     }
   ]
 };
