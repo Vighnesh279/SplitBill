@@ -1,5 +1,12 @@
 # Changelog
 
+## v4.1
+
+- Rules about members (names, duplicates, rename, removal) moved from the page code into `logic.js`
+- Mode names and storage keys gathered in `constants.js`
+- Settlement now works in whole paise (fixes a bug where a balance of exactly 1 paisa was skipped)
+- Automated test page (`tests.html`)
+
 ## v4.0
 
 - Multiple payers: "Paid by" can be one person, exact amounts, percentages or share ratio
