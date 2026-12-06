@@ -63,6 +63,10 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 2. Open the project folder.
 3. Open `index.html` in any modern browser. No installation or build step is needed.
 
+## Running the Tests
+
+Open `tests.html` in a browser. It runs automated checks on the calculation logic (`logic.js`) and shows a ✓ or ✗ for each one, including 200 randomly generated groups. All of them should pass. No installation is needed.
+
 ## How It Works
 
 1. **Balance** for each person = amount they paid − their share of every expense they took part in.
@@ -79,14 +83,19 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 ```
 SplitBill/
 ├── index.html        Page structure and the four screens
+├── tests.html        Open in a browser to run the automated tests
 ├── css/
 │   └── style.css     Styling, themes and responsive layout
 ├── js/
+│   ├── constants.js  Mode names and storage keys
 │   ├── theme.js      Light and dark mode
 │   ├── state.js      Data structures (group, app data)
-│   ├── logic.js      Calculations: validation, shares, balances, settlements
+│   ├── logic.js      Rules and calculations: members, validation, shares, balances, settlements
 │   ├── storage.js    Saving, loading and migrating data (localStorage)
 │   └── ui.js         Reads input, calls the logic, updates the page
+├── tests/
+│   ├── runner.js     A tiny test runner
+│   └── logic-tests.js  Tests for logic.js
 ├── screenshots/      Images used in this README
 ├── CHANGELOG.md      What each version added
 └── README.md
