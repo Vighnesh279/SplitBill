@@ -175,51 +175,6 @@ function startNewGroup() {
   showScreen("home");
 }
 
-// "Rahul, Priya" -> ["Rahul", "Priya"]. Spaces inside a name are kept.
-function parseNames(text) {
-  return text
-    .split(/[,\n]/)
-    .map(part => part.trim().replace(/\s+/g, " "))
-    .filter(part => part !== "");
-}
-
-// Adds all the names in the text, or none if any of them is invalid
-function addMembersToGroup(text) {
-  const names = parseNames(text);
-
-  if (names.length === 0) {
-    return { success: false, error: "Name is required." };
-  }
-
-  const seen = [];
-  for (const name of names) {
-    if (name.length > 30) {
-      return { success: false, error: '"' + name + '" is too long (maximum 30 characters).' };
-    }
-
-    const lower = name.toLowerCase();
-    const exists =
-      group.members.some(member => member.name.toLowerCase() === lower) ||
-      seen.includes(lower);
-
-    if (exists) {
-      return { success: false, error: name + " already exists." };
-    }
-    seen.push(lower);
-  }
-
-  let nextId = group.members.length > 0
-    ? Math.max(...group.members.map(m => m.id)) + 1
-    : 1;
-
-  for (const name of names) {
-    group.members.push({ id: nextId, name: name });
-    nextId++;
-  }
-
-  return { success: true };
-}
-
 function renderMembers() {
   memberList.innerHTML = "";
 
@@ -243,7 +198,7 @@ function renderMembers() {
 }
 
 function handleAddMember() {
-  const result = addMembersToGroup(memberInput.value);
+  const result = addMembers(group, memberInput.value);
 
   if (!result.success) {
     errorMessage.textContent = result.error;
@@ -257,18 +212,14 @@ function handleAddMember() {
 }
 
 function handleCreateGroup() {
-  const name = groupNameInput.value.trim();
+  const result = checkNewGroup(group, groupNameInput.value);
 
-  if (name === "") {
-    errorMessage.textContent = "Group name is required.";
-    return;
-  }
-  if (group.members.length < 2) {
-    errorMessage.textContent = "Add at least 2 members.";
+  if (!result.success) {
+    errorMessage.textContent = result.error;
     return;
   }
 
-  group.name = name;
+  group.name = groupNameInput.value.trim();
   appData.groups.push(group);
   appData.currentGroupId = group.id;
   saveData();
@@ -310,7 +261,7 @@ function handleDashboardAddMember() {
     dashMemberError.textContent = "Save or cancel the expense edit first.";
     return;
   }
-  const result = addMembersToGroup(dashMemberInput.value);
+  const result = addMembers(group, dashMemberInput.value);
 
   if (!result.success) {
     dashMemberError.textContent = result.error;
@@ -330,18 +281,10 @@ function handleDashboardRemoveMember(member) {
     dashMemberError.textContent = "Save or cancel the expense edit first.";
     return;
   }
-  if (group.members.length <= 2) {
-    dashMemberError.textContent = "A group needs at least 2 members.";
-    return;
-  }
 
-  const usedInExpense = group.expenses.some(
-    expense => expenseInvolves(expense, member.id)
-  );
-
-  if (usedInExpense) {
-    dashMemberError.textContent =
-      member.name + " is part of an expense. Delete those expenses first.";
+  const check = checkRemoveMember(group, member.id);
+  if (!check.success) {
+    dashMemberError.textContent = check.error;
     return;
   }
 
@@ -349,8 +292,9 @@ function handleDashboardRemoveMember(member) {
     return;
   }
 
-  group.members = group.members.filter(m => m.id !== member.id);
+  removeMember(group, member.id);
   saveData();
+
   dashMemberError.textContent = "";
   renderDashboardMembers();
   renderExpenseFormOptions();
@@ -361,33 +305,18 @@ function handleRenameMember(member) {
     dashMemberError.textContent = "Save or cancel the expense edit first.";
     return;
   }
+
   const input = prompt("Rename " + member.name + " to:", member.name);
   if (input === null) {
     return; // cancelled
   }
 
-  const newName = input.trim().replace(/\s+/g, " ");
-
-  if (newName === "") {
-    dashMemberError.textContent = "Name is required.";
-    return;
-  }
-  if (newName.length > 30) {
-    dashMemberError.textContent = "Name is too long (maximum 30 characters).";
+  const result = renameMember(group, member.id, input);
+  if (!result.success) {
+    dashMemberError.textContent = result.error;
     return;
   }
 
-  // Duplicate check ignores the member being renamed
-  const lower = newName.toLowerCase();
-  const exists = group.members.some(
-    m => m.id !== member.id && m.name.toLowerCase() === lower
-  );
-  if (exists) {
-    dashMemberError.textContent = newName + " already exists.";
-    return;
-  }
-
-  member.name = newName;
   saveData();
 
   dashMemberError.textContent = "";
