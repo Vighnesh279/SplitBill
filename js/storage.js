@@ -1,8 +1,3 @@
-const STORAGE_KEY = "splitbill-data";
-const OLD_STORAGE_KEY = "splitbill-group";
-const BACKUP_KEY = "splitbill-backup-v2";
-const BACKUP_KEY_V3 = "splitbill-backup-v3";
-
 function saveData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
@@ -109,9 +104,9 @@ function migrateGroupToModes(item) {
       id: expense.id,
       description: expense.description,
       amount: expense.amount,
-      payerMode: "single",
+      payerMode: MODE_SINGLE,
       payers: [{ id: expense.paidBy }],
-      splitMode: "equal",
+      splitMode: MODE_EQUAL,
       splits: expense.splitBetween.map(id => ({ id: id }))
     });
   }

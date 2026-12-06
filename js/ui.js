@@ -57,13 +57,13 @@ function describeEntries(entries, mode) {
   return entries
     .map(function (entry) {
       const name = getMemberName(group, entry.id);
-      if (mode === "exact") {
+      if (mode === MODE_EXACT) {
         return name + " " + formatMoney(entry.value);
       }
-      if (mode === "percent") {
+      if (mode === MODE_PERCENT) {
         return name + " " + entry.value + "%";
       }
-      if (mode === "shares") {
+      if (mode === MODE_SHARES) {
         return name + " ×" + entry.value;
       }
       return name;
@@ -369,7 +369,7 @@ function readPayerEntries() {
 function updatePayerHint() {
   const mode = payerModeSelect.value;
 
-  if (mode === "single") {
+  if (mode === MODE_SINGLE) {
     payerHint.textContent = "";
     return;
   }
@@ -378,12 +378,12 @@ function updatePayerHint() {
   const sum = entries.reduce((total, entry) => total + entry.value, 0);
   const rounded = Math.round(sum * 100) / 100;
 
-  if (mode === "exact") {
+  if (mode === MODE_EXACT) {
     const amount = parseFloat(amountInput.value);
     payerHint.textContent = Number.isNaN(amount)
       ? "Entered: " + formatMoney(rounded)
       : "Entered: " + formatMoney(rounded) + " of " + formatMoney(amount);
-  } else if (mode === "percent") {
+  } else if (mode === MODE_PERCENT) {
     payerHint.textContent = "Entered: " + rounded + "% of 100%";
   } else {
     payerHint.textContent =
@@ -394,12 +394,12 @@ function updatePayerHint() {
 // Shows the dropdown for "One person", or the number boxes for the other modes
 function updatePayerView() {
   const mode = payerModeSelect.value;
-  const single = mode === "single";
+  const single = mode === MODE_SINGLE;
 
   paidBySelect.hidden = !single;
   payerValues.hidden = single;
 
-  const placeholder = mode === "exact" ? "₹" : mode === "percent" ? "%" : "shares";
+  const placeholder = mode === MODE_EXACT ? "₹" : mode === MODE_PERCENT ? "%" : "shares";
   for (const box of payerValues.querySelectorAll("input")) {
     box.placeholder = placeholder;
   }
@@ -451,7 +451,7 @@ function readSplitEntries() {
 function updateSplitHint() {
   const mode = splitModeSelect.value;
 
-  if (mode === "equal") {
+  if (mode === MODE_EQUAL) {
     splitHint.textContent = "";
     return;
   }
@@ -460,12 +460,12 @@ function updateSplitHint() {
   const sum = entries.reduce((total, entry) => total + entry.value, 0);
   const rounded = Math.round(sum * 100) / 100;
 
-  if (mode === "exact") {
+  if (mode === MODE_EXACT) {
     const amount = parseFloat(amountInput.value);
     splitHint.textContent = Number.isNaN(amount)
       ? "Entered: " + formatMoney(rounded)
       : "Entered: " + formatMoney(rounded) + " of " + formatMoney(amount);
-  } else if (mode === "percent") {
+  } else if (mode === MODE_PERCENT) {
     splitHint.textContent = "Entered: " + rounded + "% of 100%";
   } else {
     splitHint.textContent =
@@ -476,12 +476,12 @@ function updateSplitHint() {
 // Shows the tick boxes for "Equally", or the number boxes for the other modes
 function updateSplitView() {
   const mode = splitModeSelect.value;
-  const equal = mode === "equal";
+  const equal = mode === MODE_EQUAL;
 
   splitEqualBox.hidden = !equal;
   splitValues.hidden = equal;
 
-  const placeholder = mode === "exact" ? "₹" : mode === "percent" ? "%" : "shares";
+  const placeholder = mode === MODE_EXACT ? "₹" : mode === MODE_PERCENT ? "%" : "shares";
   for (const box of splitValues.querySelectorAll("input")) {
     box.placeholder = placeholder;
   }
@@ -590,7 +590,7 @@ function startEditExpense(expense) {
   // Paid by
   payerModeSelect.value = expense.payerMode;
   paidBySelect.value =
-    expense.payerMode === "single" ? String(expense.payers[0].id) : "";
+    expense.payerMode === MODE_SINGLE ? String(expense.payers[0].id) : "";
 
   for (const box of payerValues.querySelectorAll("input")) {
     const found = expense.payers.find(entry => entry.id === Number(box.dataset.memberId));
@@ -604,7 +604,7 @@ function startEditExpense(expense) {
   const boxes = participantList.querySelectorAll("input[type='checkbox']");
   for (const box of boxes) {
     box.checked =
-      expense.splitMode === "equal"
+      expense.splitMode === MODE_EQUAL
         ? expense.splits.some(entry => entry.id === Number(box.value))
         : true;
   }
@@ -635,8 +635,8 @@ function resetExpenseForm() {
   expenseFormTitle.textContent = "Add Expense";
   addExpenseBtn.textContent = "Add Expense";
   cancelEditBtn.hidden = true;
-  payerModeSelect.value = "single";
-  splitModeSelect.value = "equal";
+  payerModeSelect.value = MODE_SINGLE;
+  splitModeSelect.value = MODE_EQUAL;
 
   renderExpenseFormOptions(); // empty payer, everyone ticked
   renderExpenses();
@@ -657,14 +657,14 @@ function handleAddExpense() {
 
   const payerMode = payerModeSelect.value;
   let payers;
-  if (payerMode === "single") {
+  if (payerMode === MODE_SINGLE) {
     payers = paidBySelect.value === "" ? [] : [{ id: Number(paidBySelect.value) }];
   } else {
     payers = readPayerEntries();
   }
 
   const splitMode = splitModeSelect.value;
-  const splits = splitMode === "equal"
+  const splits = splitMode === MODE_EQUAL
     ? participants.map(id => ({ id: id }))
     : readSplitEntries();
 

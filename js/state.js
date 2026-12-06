@@ -24,9 +24,9 @@ const sampleGroup = {
       id: 101,
       description: "Villa Booking",
       amount: 8000,
-      payerMode: "single",
+      payerMode: MODE_SINGLE,
       payers: [{ id: 1 }],
-      splitMode: "equal",
+      splitMode: MODE_EQUAL,
       splits: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
     },
     {
