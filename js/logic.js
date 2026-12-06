@@ -307,3 +307,129 @@ function calculateSettlements(balances) {
 
   return transfers;
 }
+
+// ---------- Members ----------
+
+const MAX_NAME_LENGTH = 30;
+const MIN_MEMBERS = 2;
+
+// "  Rahul   Sharma " -> "Rahul Sharma"
+function cleanName(text) {
+  return text.trim().replace(/\s+/g, " ");
+}
+
+// "Rahul, Priya" -> ["Rahul", "Priya"]. Spaces inside a name are kept.
+function parseNames(text) {
+  return text
+    .split(/[,\n]/)
+    .map(cleanName)
+    .filter(name => name !== "");
+}
+
+function nextMemberId(group) {
+  return group.members.length > 0
+    ? Math.max(...group.members.map(m => m.id)) + 1
+    : 1;
+}
+
+// Checks one cleaned name. takenNames must be in lowercase.
+// Returns an error message, or null if the name is fine.
+function checkName(name, takenNames) {
+  if (name === "") {
+    return "Name is required.";
+  }
+  if (name.length > MAX_NAME_LENGTH) {
+    return '"' + name + '" is too long (maximum ' + MAX_NAME_LENGTH + " characters).";
+  }
+  if (takenNames.includes(name.toLowerCase())) {
+    return name + " already exists.";
+  }
+  return null;
+}
+
+// Adds every name in the text, or none if any of them is invalid
+function addMembers(group, text) {
+  const names = parseNames(text);
+
+  if (names.length === 0) {
+    return { success: false, error: "Name is required." };
+  }
+
+  const taken = group.members.map(member => member.name.toLowerCase());
+
+  for (const name of names) {
+    const problem = checkName(name, taken);
+    if (problem) {
+      return { success: false, error: problem };
+    }
+    taken.push(name.toLowerCase()); // also catches "Rahul, rahul" in one entry
+  }
+
+  let nextId = nextMemberId(group);
+  for (const name of names) {
+    group.members.push({ id: nextId, name: name });
+    nextId++;
+  }
+
+  return { success: true };
+}
+
+// Renames a member. The member's own current name does not count as a duplicate.
+function renameMember(group, memberId, newText) {
+  const member = group.members.find(m => m.id === memberId);
+  if (!member) {
+    return { success: false, error: "Member not found." };
+  }
+
+  const newName = cleanName(newText);
+  const taken = group.members
+    .filter(m => m.id !== memberId)
+    .map(m => m.name.toLowerCase());
+
+  const problem = checkName(newName, taken);
+  if (problem) {
+    return { success: false, error: problem };
+  }
+
+  member.name = newName;
+  return { success: true };
+}
+
+// Can this member be removed? It changes nothing, so the UI can ask "are you sure?" in between.
+function checkRemoveMember(group, memberId) {
+  const member = group.members.find(m => m.id === memberId);
+  if (!member) {
+    return { success: false, error: "Member not found." };
+  }
+  if (group.members.length <= MIN_MEMBERS) {
+    return { success: false, error: "A group needs at least " + MIN_MEMBERS + " members." };
+  }
+  if (group.expenses.some(expense => expenseInvolves(expense, memberId))) {
+    return {
+      success: false,
+      error: member.name + " is part of an expense. Delete those expenses first."
+    };
+  }
+  return { success: true };
+}
+
+function removeMember(group, memberId) {
+  const check = checkRemoveMember(group, memberId);
+  if (!check.success) {
+    return check;
+  }
+
+  group.members = group.members.filter(m => m.id !== memberId);
+  return { success: true };
+}
+
+// Can this draft group be created? (nameText is what the user typed)
+function checkNewGroup(group, nameText) {
+  if (nameText.trim() === "") {
+    return { success: false, error: "Group name is required." };
+  }
+  if (group.members.length < MIN_MEMBERS) {
+    return { success: false, error: "Add at least " + MIN_MEMBERS + " members." };
+  }
+  return { success: true };
+}
