@@ -2,7 +2,7 @@
 
 A simple web app that helps a group of friends split shared expenses and see who owes whom.
 
-**Live demo:** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)
+**Live demo (plain JavaScript version):** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)
 
 ## About
 
@@ -61,7 +61,7 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
    git clone https://github.com/Vighnesh279/SplitBill.git
    ```
 2. Open the project folder.
-3. Open `index.html` in any modern browser. No installation or build step is needed.
+3. Open `plain-js/index.html` in any modern browser. No installation or build step is needed.
 
 ## Running the Tests
 
@@ -102,6 +102,8 @@ SplitBill/
 ```
 
 The logic in `logic.js` never touches the page or the browser storage. This keeps it reusable if the interface is later rebuilt (for example in React).
+
+A React version of the app will be added to this repository as a separate folder, so the project shows the same app built first with plain web technology and then with React.
 
 ## Known Limitations
 
