@@ -1,9 +1,3 @@
-// ---------- Money helpers ----------
-// All calculations use whole paise (₹1 = 100 paise) so nothing is lost to decimals.
-
-const PAYER_MODES = ["single", "exact", "percent", "shares"];
-const SPLIT_MODES = ["equal", "exact", "percent", "shares"];
-
 function toPaise(rupees) {
   return Math.round(rupees * 100);
 }
@@ -40,11 +34,11 @@ function resolveShares(total, mode, entries) {
   const totalPaise = toPaise(total);
   let amounts;
 
-  if (mode === "single") {
+  if (mode === MODE_SINGLE) {
     amounts = [totalPaise];
-  } else if (mode === "equal") {
+  } else if (mode === MODE_EQUAL) {
     amounts = allocateByWeights(totalPaise, entries.map(() => 1));
-  } else if (mode === "exact") {
+  } else if (mode === MODE_EXACT) {
     amounts = entries.map(entry => toPaise(entry.value));
     const sum = amounts.reduce((s, v) => s + v, 0);
     if (sum !== totalPaise) {
@@ -54,7 +48,7 @@ function resolveShares(total, mode, entries) {
           ", but the expense is " + rupeesText(totalPaise) + "."
       };
     }
-  } else if (mode === "percent") {
+  } else if (mode === MODE_PERCENT) {
     const sum = entries.reduce((s, entry) => s + entry.value, 0);
     if (Math.round(sum * 100) !== 10000) {
       return {
@@ -64,7 +58,7 @@ function resolveShares(total, mode, entries) {
       };
     }
     amounts = allocateByWeights(totalPaise, entries.map(entry => entry.value));
-  } else if (mode === "shares") {
+  } else if (mode === MODE_SHARES) {
     amounts = allocateByWeights(totalPaise, entries.map(entry => entry.value));
   } else {
     return { success: false, error: "Unknown option." };
@@ -98,14 +92,14 @@ function checkEntries(group, entries, mode, emptyMessage) {
     }
     seen.add(entry.id);
 
-    if (mode !== "single" && mode !== "equal") {
+    if (modeHasValues(mode)) {
       if (typeof entry.value !== "number" || !Number.isFinite(entry.value) || entry.value <= 0) {
         return "Every value must be a number greater than 0.";
       }
     }
   }
 
-  if (mode === "single" && entries.length !== 1) {
+  if (mode === MODE_SINGLE && entries.length !== 1) {
     return "Choose exactly one payer.";
   }
 
@@ -114,7 +108,7 @@ function checkEntries(group, entries, mode, emptyMessage) {
 
 // Keeps only what is needed: { id } for single/equal, { id, value } for the other modes
 function cleanEntries(entries, mode) {
-  const hasValue = mode !== "single" && mode !== "equal";
+  const hasValue = modeHasValues(mode);
   return entries.map(entry =>
     hasValue ? { id: entry.id, value: entry.value } : { id: entry.id }
   );

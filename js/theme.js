@@ -1,5 +1,3 @@
-const THEME_KEY = "splitbill-theme";
-
 function getStartTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY);
