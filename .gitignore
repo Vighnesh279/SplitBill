@@ -5,3 +5,7 @@ Thumbs.db
 # Editor files
 .vscode/
 .idea/
+
+# Node
+node_modules/
+dist/
