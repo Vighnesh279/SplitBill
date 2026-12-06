@@ -264,39 +264,43 @@ function getMemberName(group, id) {
   return member ? member.name : "Unknown";
 }
 
+// Turns balances ({ memberId: rupees }) into a short list of payments.
+// Works in whole paise, so nobody is ever left owing a fraction of a paisa.
 function calculateSettlements(balances) {
-  const payers = [];      // people who owe (we'll store them as positive amounts)
+  const payers = [];      // people who owe (stored as positive paise)
   const receivers = [];   // people who are owed
   const transfers = [];   // the result
 
-  for (const name in balances) {
-    if (balances[name] < -0.01) {
-      payers.push({ name: name, amount: -balances[name] });
-    } else if (balances[name] > 0.01) {
-      receivers.push({ name: name, amount: balances[name] });
+  for (const id in balances) {
+    const paise = toPaise(balances[id]);
+
+    if (paise < 0) {
+      payers.push({ id: id, paise: -paise });
+    } else if (paise > 0) {
+      receivers.push({ id: id, paise: paise });
     }
   }
 
-  payers.sort((a, b) => b.amount - a.amount);
-  receivers.sort((a, b) => b.amount - a.amount);
+  payers.sort((a, b) => b.paise - a.paise);
+  receivers.sort((a, b) => b.paise - a.paise);
 
   let p = 0;  // position in payers
   let r = 0;  // position in receivers
 
   while (p < payers.length && r < receivers.length) {
-    const amount = Math.min(payers[p].amount, receivers[r].amount);
+    const amount = Math.min(payers[p].paise, receivers[r].paise);
 
     transfers.push({
-      from: payers[p].name,
-      to: receivers[r].name,
-      amount: Math.round(amount * 100) / 100
+      from: payers[p].id,
+      to: receivers[r].id,
+      amount: amount / 100
     });
 
-    payers[p].amount -= amount;
-    receivers[r].amount -= amount;
+    payers[p].paise -= amount;
+    receivers[r].paise -= amount;
 
-    if (payers[p].amount < 0.01) p++;
-    if (receivers[r].amount < 0.01) r++;
+    if (payers[p].paise === 0) p++;
+    if (receivers[r].paise === 0) r++;
   }
 
   return transfers;
