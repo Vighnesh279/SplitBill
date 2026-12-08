@@ -1,111 +1,368 @@
+/* ---------- Theme colours ---------- */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --accent: #4f46e5;
+  --danger: #dc2626;
+  --border: #e5e7eb;
+  --success: #16a34a;
+  --input-bg: #ffffff;
+  --soft: #eef2ff;
+  --soft-hover: #c7d2fe;
+  --soft-text: #4338ca;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
+:root[data-theme="dark"] {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --primary: #6366f1;
+  --primary-dark: #4f46e5;
+  --accent: #a5b4fc;
+  --danger: #dc2626;
+  --border: #334155;
+  --success: #4ade80;
+  --input-bg: #0f172a;
+  --soft: #312e81;
+  --soft-hover: #3730a3;
+  --soft-text: #c7d2fe;
+  color-scheme: dark;
+}
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+/* ---------- Base ---------- */
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+  text-align: left;
+  color: var(--accent);
+  margin: 8px 0 20px;
 }
+
+.topbar {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar button {
+  margin-bottom: 12px;
+}
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+  margin-top: 0;
+  font-size: 1.25rem;
 }
-p {
+
+h3 {
+  margin: 20px 0 8px;
+  font-size: 1rem;
+}
+
+/* ---------- Layout: each section is a card ---------- */
+section {
+  max-width: 720px;
+  margin: 0 auto 16px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+/* ---------- Form controls ---------- */
+label {
+  display: block;
+  margin: 12px 0 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  border-color: var(--primary);
+}
+
+fieldset {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+legend {
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+fieldset label {
+  display: inline-block;
+  margin: 4px 0;
+  font-weight: 400;
+}
+
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+
+/* ---------- Buttons ---------- */
+button {
+  padding: 10px 16px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--primary);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+button:hover {
+  background: var(--primary-dark);
+}
+
+.full,
+#addExpenseBtn {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Rows: input and button side by side */
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.row input {
+  flex: 1;
+}
+
+.row button {
+  white-space: nowrap;
+}
+
+.row.buttons button {
+  flex: 1;
+}
+
+button.secondary {
+  background: var(--soft);
+  color: var(--soft-text);
+}
+
+button.secondary:hover {
+  background: var(--soft-hover);
+}
+
+button.danger {
+  background: var(--danger);
+}
+
+button.danger:hover {
+  background: #b91c1c;
+}
+
+/* Delete buttons inside the expense list */
+#expenseList button {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  background: var(--danger);
+  margin-left: 8px;
+}
+
+#expenseList button:hover {
+  background: #b91c1c;
+}
+
+/* Edit button and the row being edited */
+#expenseList button.edit {
+  background: var(--primary);
+}
+
+#expenseList button.edit:hover {
+  background: var(--primary-dark);
+}
+
+#expenseList li.editing {
+  outline: 2px solid var(--primary);
+}
+
+/* ---------- Payer / split value rows ---------- */
+#expensePaidBy {
+  margin-top: 8px;
+}
+
+.value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.value-row span {
+  flex: 1;
+}
+
+.value-row input[type="number"] {
+  width: 130px;
+}
+
+.hint {
+  min-height: 1.2em;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- Lists ---------- */
+ul {
+  list-style: none;
   margin: 0;
+  padding: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+li {
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--bg);
+  border-radius: 8px;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* Members as small tags */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tags li {
+  margin: 0;
+  padding: 6px 14px;
+  background: var(--soft);
+  color: var(--soft-text);
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.tags button {
+  padding: 0 6px;
+  margin-left: 6px;
+  font-size: 0.9rem;
+  color: var(--soft-text);
+  background: transparent;
+}
+
+.tags button:hover {
+  background: var(--soft-hover);
+}
+
+/* My Groups list */
+#groupList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#groupList .actions {
+  display: flex;
+  gap: 8px;
+}
+
+#groupList button {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+/* ---------- Messages ---------- */
+
+#copyMessage {
+  min-height: 1.2em;
+  margin: 8px 0 0;
+  color: var(--success);
+  font-size: 0.9rem;
+}
+#errorMessage,
+#expenseError,
+#dashMemberError {
+  min-height: 1.2em;
+  margin: 8px 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+#emptyMembers,
+#emptyExpenses,
+#emptySettlement {
+  color: var(--muted);
+  font-style: italic;
+}
+
+#emptySettlement {
+  color: var(--success);
+  font-style: normal;
+  font-weight: 600;
+}
+
+#totalAmount {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+
+/* Keep the hidden attribute working even though we set display elsewhere */
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 480px) {
+  body {
+    padding: 8px;
+  }
+
+  section {
+    padding: 14px;
+  }
+
+  .row:not(.buttons) {
+    flex-direction: column;
+  }
 }
