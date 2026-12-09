@@ -467,3 +467,11 @@ export function checkNewGroup(group, nameText) {
   }
   return { success: true };
 }
+
+// ---------- Totals ----------
+
+// The sum of all expenses, in rupees, added up in whole paise
+export function totalExpenses(group) {
+  const paise = group.expenses.reduce((sum, expense) => sum + toPaise(expense.amount), 0);
+  return paise / 100;
+}
