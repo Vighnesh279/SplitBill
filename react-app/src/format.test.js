@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest";
-import { formatMoney, describeEntries } from "./format.js";
+import { formatMoney, describeEntries, describeBalance, buildSettlementText } from "./format.js";
 import { MODE_SINGLE, MODE_EQUAL, MODE_EXACT, MODE_PERCENT, MODE_SHARES } from "./logic/constants.js";
 
 const group = {
@@ -40,5 +40,69 @@ describe("describeEntries", function () {
   test("shares show a multiplier", function () {
     expect(describeEntries(group, [{ id: 1, value: 2 }, { id: 2, value: 1 }], MODE_SHARES))
       .toBe("A ×2, B ×1");
+  });
+});
+
+describe("describeBalance", function () {
+  test("a positive balance gets money back", function () {
+    expect(describeBalance("A", 1200)).toBe("A gets back ₹1,200");
+  });
+
+  test("a negative balance owes money", function () {
+    expect(describeBalance("A", -50)).toBe("A owes ₹50");
+  });
+
+  test("a zero balance is settled", function () {
+    expect(describeBalance("A", 0)).toBe("A is settled");
+  });
+});
+
+describe("buildSettlementText", function () {
+  const trip = {
+    id: 1,
+    name: "Goa",
+    members: [{ id: 1, name: "A" }, { id: 2, name: "B" }, { id: 3, name: "C" }],
+    expenses: [
+      {
+        id: 1,
+        description: "Villa",
+        amount: 900,
+        payerMode: MODE_SINGLE,
+        payers: [{ id: 1 }],
+        splitMode: MODE_EQUAL,
+        splits: [{ id: 1 }, { id: 2 }, { id: 3 }]
+      }
+    ]
+  };
+
+  test("lists who pays whom, under the group name", function () {
+    expect(buildSettlementText(trip)).toBe(
+      "SplitBill: Goa\n\nB pays A ₹300\nC pays A ₹300"
+    );
+  });
+
+  test("says so when everyone is settled", function () {
+    expect(buildSettlementText({ ...trip, expenses: [] })).toBe(
+      "SplitBill: Goa\n\nAll settled up!"
+    );
+  });
+
+  test("works for a group of two", function () {
+    const pair = {
+      ...group,
+      name: "T",
+      expenses: [
+        {
+          id: 1,
+          description: "Villa",
+          amount: 900,
+          payerMode: MODE_SINGLE,
+          payers: [{ id: 1 }],
+          splitMode: MODE_EQUAL,
+          splits: [{ id: 1 }, { id: 2 }]
+        }
+      ]
+    };
+    expect(buildSettlementText(pair)).toBe("SplitBill: T\n\nB pays A ₹450");
   });
 });

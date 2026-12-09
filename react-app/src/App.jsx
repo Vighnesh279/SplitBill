@@ -5,6 +5,7 @@ import { nextId } from "./logic/logic.js";
 import GroupsScreen from "./components/GroupsScreen.jsx";
 import CreateGroupScreen from "./components/CreateGroupScreen.jsx";
 import DashboardScreen from "./components/DashboardScreen.jsx";
+import SettlementScreen from "./components/SettlementScreen.jsx";
 
 // Which screen to show when the app opens
 function pickStartScreen(data) {
@@ -27,6 +28,11 @@ function App() {
     saveAppData(appData);
   }, [appData]);
 
+  // Start each screen at the top
+  useEffect(function () {
+    window.scrollTo(0, 0);
+  }, [screen]);
+
   const currentGroup =
     appData.groups.find(group => group.id === appData.currentGroupId) || null;
 
@@ -36,8 +42,10 @@ function App() {
   }
 
   function deleteGroup(id) {
-    appData.groups.splice(appData.groups.findIndex(g => g.id === id), 1);
-    setAppData(appData);
+    setAppData(data => ({
+      groups: data.groups.filter(group => group.id !== id),
+      currentGroupId: data.currentGroupId === id ? null : data.currentGroupId
+    }));
   }
 
   function createGroup(group) {
@@ -48,13 +56,18 @@ function App() {
     setScreen("dashboard");
   }
 
-    // Replaces one group with a changed copy of itself
+  // Replaces one group with a changed copy of itself
   function changeGroup(newGroup) {
     setAppData(data => ({
       ...data,
       groups: data.groups.map(group => (group.id === newGroup.id ? newGroup : group))
     }));
   }
+
+  // The Dashboard stays mounted while the Settlement shows, so a half-typed
+  // expense is not lost (the plain version kept it too)
+  const dashboardMounted =
+    currentGroup !== null && (screen === "dashboard" || screen === "settlement");
 
   return (
     <>
@@ -87,13 +100,20 @@ function App() {
         />
       )}
 
-      {screen === "dashboard" && currentGroup && (
-        <DashboardScreen
-          key={currentGroup.id}
-          group={currentGroup}
-          onChange={changeGroup}
-          onBack={() => setScreen("groups")}
-        />
+      {dashboardMounted && (
+        <div hidden={screen !== "dashboard"}>
+          <DashboardScreen
+            key={currentGroup.id}
+            group={currentGroup}
+            onChange={changeGroup}
+            onViewSettlement={() => setScreen("settlement")}
+            onBack={() => setScreen("groups")}
+          />
+        </div>
+      )}
+
+      {screen === "settlement" && currentGroup && (
+        <SettlementScreen group={currentGroup} onBack={() => setScreen("dashboard")} />
       )}
     </>
   );
