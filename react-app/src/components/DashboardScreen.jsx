@@ -5,7 +5,7 @@ import MembersPanel from "./MembersPanel.jsx";
 import ExpenseForm from "./ExpenseForm.jsx";
 import ExpenseList from "./ExpenseList.jsx";
 
-function DashboardScreen({ group, onChange, onBack }) {
+function DashboardScreen({ group, onChange, onViewSettlement, onBack }) {
   // Shared by the form, the list and the members panel, so it lives here
   const [editingId, setEditingId] = useState(null);
   const [formKey, setFormKey] = useState(0);
@@ -40,6 +40,7 @@ function DashboardScreen({ group, onChange, onBack }) {
         </p>
 
         <div className="row buttons">
+          <button onClick={onViewSettlement}>View Settlement</button>
           <button className="secondary" onClick={onBack}>
             My Groups
           </button>
