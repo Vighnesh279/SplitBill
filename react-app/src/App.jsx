@@ -48,6 +48,14 @@ function App() {
     setScreen("dashboard");
   }
 
+    // Replaces one group with a changed copy of itself
+  function changeGroup(newGroup) {
+    setAppData(data => ({
+      ...data,
+      groups: data.groups.map(group => (group.id === newGroup.id ? newGroup : group))
+    }));
+  }
+
   return (
     <>
       <header className="topbar">
@@ -80,7 +88,12 @@ function App() {
       )}
 
       {screen === "dashboard" && currentGroup && (
-        <DashboardScreen group={currentGroup} onBack={() => setScreen("groups")} />
+        <DashboardScreen
+          key={currentGroup.id}
+          group={currentGroup}
+          onChange={changeGroup}
+          onBack={() => setScreen("groups")}
+        />
       )}
     </>
   );

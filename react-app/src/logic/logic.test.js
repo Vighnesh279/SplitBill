@@ -21,7 +21,8 @@ import {
   renameMember,
   checkRemoveMember,
   removeMember,
-  checkNewGroup
+  checkNewGroup,
+  totalExpenses
 } from "./logic.js";
 
 // ---------- Helpers for building test data ----------
@@ -613,5 +614,26 @@ describe("Random checks", function () {
       expect(allZero(afterPayments(balances, transfers))).toBe(true);
       expect(transfers.length).toBeLessThanOrEqual(g.members.length - 1);
     }
+  });
+});
+
+// ---------- Totals ----------
+describe("Totals (totalExpenses)", function () {
+  test("a group with no expenses totals 0", function () {
+    expect(totalExpenses(makeGroup(3))).toBe(0);
+  });
+
+  test("the expenses are added up", function () {
+    let g = makeGroup(3);
+    g = mustAdd(g, simpleExpense(1200, 1, [1, 2, 3]));
+    g = mustAdd(g, simpleExpense(800, 2, [1, 2]));
+    expect(totalExpenses(g)).toBe(2000);
+  });
+
+  test("it avoids decimal errors (0.1 + 0.2 is exactly 0.3)", function () {
+    let g = makeGroup(2);
+    g = mustAdd(g, simpleExpense(0.1, 1, [1, 2]));
+    g = mustAdd(g, simpleExpense(0.2, 1, [1, 2]));
+    expect(totalExpenses(g)).toBe(0.3);
   });
 });
