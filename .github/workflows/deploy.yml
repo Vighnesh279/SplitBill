@@ -1,0 +1,69 @@
+name: Check and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: react-app/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+        working-directory: react-app
+
+      - name: Lint
+        run: npm run lint
+        working-directory: react-app
+
+      - name: Test
+        run: npm test
+        working-directory: react-app
+
+      - name: Build
+        run: npm run build
+        working-directory: react-app
+
+      - name: Put the site together
+        run: |
+          mkdir _site
+          cp -r react-app/dist/. _site/
+          cp -r plain-js _site/plain-js
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
