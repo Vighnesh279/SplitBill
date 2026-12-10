@@ -24,4 +24,5 @@ export const STORAGE_KEY = "splitbill-data";
 export const OLD_STORAGE_KEY = "splitbill-group";
 export const BACKUP_KEY = "splitbill-backup-v2";
 export const BACKUP_KEY_V3 = "splitbill-backup-v3";
+export const BACKUP_KEY_V5 = "splitbill-backup-v5";
 export const THEME_KEY = "splitbill-theme";
