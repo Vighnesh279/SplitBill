@@ -2,9 +2,14 @@
 
 A web app that helps a group of friends split shared expenses and see who owes whom.
 
-This repository shows one project growing from plain HTML, CSS and JavaScript towards a modern React app. Every version is tagged, and every version lists what I learned and what was still wrong with it.
+This repository shows one project growing from plain HTML, CSS and JavaScript to a React app. Every version is tagged, and every version lists what I learned and what was still wrong with it.
 
-**Live demo (plain JavaScript version):** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)
+I built this project with guidance from an AI assistant (Claude), which explained the ideas and suggested code step by step. I set up the repository, ran and merged every pull request, tested each feature, debugged the problems, and made the decisions about scope and versions. Where I am still working through a concept, the notes below say so.
+
+**Live demo (React version):** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)    
+**Plain JavaScript version:** [https://vighnesh279.github.io/SplitBill/plain-js/](https://vighnesh279.github.io/SplitBill/plain-js/)
+
+Both versions run on the same website, so they share the same saved data. A group created in one shows up in the other.
 
 ## About
 
@@ -13,6 +18,8 @@ SplitBill takes the expenses a group has shared and works out each person's bala
 Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid nothing. SplitBill shows that Arjun, Priya and Sneha each owe Rahul ₹300.
 
 ## Features
+
+Both versions have the same features.
 
 **Groups and members**
 - Create multiple groups and switch between them
@@ -34,12 +41,15 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 
 **General**
 - Data is saved automatically in the browser (localStorage)
+- Data saved by older versions is converted automatically, with a backup kept
 - Light and dark mode, remembered between visits
 - Separate screens: My Groups, Create Group, Dashboard and Settlement
 - Responsive layout that works on phones
-- Automated tests for the calculation logic
+- Automated tests
 
 ## Screenshots
+
+The screenshots show the plain version. The React version uses the same stylesheet and looks the same.
 
 | My Groups | Dashboard | Settlement |
 | --- | --- | --- |
@@ -60,6 +70,7 @@ The project was built step by step: one branch and one pull request per feature,
 | [v3.0](https://github.com/Vighnesh279/SplitBill/tree/v3.0) | Members referenced by id, renaming members, editing expenses |
 | [v4.0](https://github.com/Vighnesh279/SplitBill/tree/v4.0) | Multiple payers, custom splits, copy settlement, dark mode, money in whole paise |
 | [v4.1](https://github.com/Vighnesh279/SplitBill/tree/v4.1) | Refactoring, constants, settlement in whole paise, automated tests |
+| [v5.0](https://github.com/Vighnesh279/SplitBill/tree/v5.0) | The same app rebuilt in React with Vite, logic that never changes data in place, data migrations, automated checks and deployment of both versions |
 
 <details>
 <summary><strong>v1.0: the first working version</strong></summary>
@@ -141,48 +152,87 @@ The project was built step by step: one branch and one pull request per feature,
 - Checking my own work with commands (`git log`, `git tag`, `git status`) instead of assuming
 - Writing tests and random tests myself (still learning)
 
+**Problems at the time:** see the table under "Known Problems" below.
+
+</details>
+
+<details>
+<summary><strong>v5.0: the React version</strong></summary>
+
+**What I learned**
+- Setting up a modern JavaScript project: Node.js, npm, Vite, and running tests and the linter from the terminal
+- Splitting an app into components that receive data and functions as props (still learning)
+- Why React needs new objects instead of changed ones, and rewriting my logic so that no function changes the group it is given
+- Working out values (totals, hints, balances) when needed instead of storing them (still learning)
+- Using an effect to save after every change, and to clear a message after a timer (still learning)
+- Converting saved data from three older formats in one pass, and keeping a backup before the first save overwrites it
+- A GitHub Actions workflow that lints, tests and builds, and publishes two versions of the app on one website
+- Reading a failing test and checking by hand whether the test or the code is wrong
+
 **Problems at the time:** see "Known Problems" below.
 
 </details>
 
 ## Known Problems
 
-These are the problems that still exist in the latest plain JavaScript version (v4.1). Two of them were deliberately left unfixed because the React version replaces that code.
+### What happened to the problems of v4.1
 
-1. **`ui.js` is one large file.** It handles all four screens, groups, members, expenses, the settlement and the clipboard. It is hard to find things in it. I decided not to split it, because it will be rewritten in React.
-2. **Duplicated payer and split code.** Four pairs of functions are near copies of each other (`renderPayerRows` and `renderSplitRows`, `readPayerEntries` and `readSplitEntries`, `updatePayerHint` and `updateSplitHint`, `updatePayerView` and `updateSplitView`). A change has to be made twice.
-3. **Global variables and a shared scope.** `group`, `editingExpenseId` and dozens of element references are top-level variables, and every script file can see the names in the others. Two files declaring the same name causes an "already declared" error.
-4. **Saving is manual.** Every action has to remember to call `saveData()`. If one is forgotten, the change is not saved and there is no error.
-5. **Most logic functions change the object they are given.** `addMembers`, `renameMember`, `removeMember`, `addExpense`, `updateExpense` and `deleteExpense` modify the group in place. Only `resolveShares`, `calculateBalances` and `calculateSettlements` are pure. React needs new objects instead of changed ones, so this has to change.
-6. **The settlement is not guaranteed to use the fewest payments.** It repeatedly matches the biggest debtor with the biggest receiver. The tests confirm it never needs more than (people − 1) payments, but a smaller number can sometimes exist. Finding the true minimum is a much harder problem.
-7. **Only part of the code is tested.** The 62 tests cover `logic.js`. The page code (`ui.js`), saving and loading (`storage.js`), the data migrations and the theme (`theme.js`) have no automated tests. The test helper compares results with `JSON.stringify`, which can miss differences such as key order.
-8. **Data lives in one browser only.** There is no sync, no export and no import. Clearing the browser's data deletes every group. The backup copies made during migrations (`splitbill-backup-v2` and `splitbill-backup-v3`) are never removed.
-9. **A member who is part of an expense cannot be removed** until those expenses are deleted.
-10. **The page uses browser pop-ups.** Renaming uses `prompt()`, and deleting a group or removing a member uses `confirm()`. They cannot be styled and are limited on some devices.
-11. **Only rupees.** The ₹ sign and the Indian number format are written directly into the code.
-12. **Accessibility has not been audited.** Labels and `aria-label` text are in place, but I have not tested with a screen reader, tested keyboard-only use properly, or measured the colour contrast in both themes.
-13. **No undo.** Deleting a group or an expense is permanent.
+| # | Problem in v4.1 (plain JavaScript) | In the React version (v5.0) |
+| --- | --- | --- |
+| 1 | `ui.js` is one large file | **Fixed.** The page is split into components (screens, members panel, expense form, expense list) |
+| 2 | Duplicated payer and split code | **Fixed.** One `ValueRows` component and shared helpers in `entries.js` are used for both |
+| 3 | Global variables and a shared scope | **Fixed.** Every file states what it imports and exports, and the state lives in components |
+| 4 | Saving is manual | **Fixed.** One effect saves after every change, so no action can forget (see new problem 3) |
+| 5 | Logic functions change the group they are given | **Fixed.** They return a new group, and tests with frozen objects prove nothing is changed in place |
+| 6 | The settlement is not guaranteed to use the fewest payments | **Still exists.** It matches the biggest debtor with the biggest receiver. It never needs more than (people − 1) payments, but a smaller number can sometimes exist |
+| 7 | Only part of the code is tested | **Partly fixed.** Besides the logic, saving, converting, formatting and reading the number boxes are tested (over 100 tests in total). The components and screens are not tested |
+| 8 | Data lives in one browser only, with no export or import, and backups are never removed | **Still exists.** The React version adds one more backup key (`splitbill-backup-v5`) that is never removed |
+| 9 | A member who is part of an expense cannot be removed | **Still exists** |
+| 10 | The page uses browser pop-ups (`prompt`, `confirm`) | **Still exists.** Renaming a member and deleting a group or member still use them |
+| 11 | Only rupees | **Still exists.** The ₹ sign and the Indian number format are written in the code |
+| 12 | Accessibility has not been audited | **Still exists.** No screen reader test, no proper keyboard-only test, no contrast measurement |
+| 13 | No undo | **Still exists.** Deleting a group or an expense is permanent |
+
+### New problems in the React version
+
+1. **No real navigation.** The current screen is a variable, not an address. The browser's Back button leaves the app instead of going to the previous screen, and a refresh always returns to the Dashboard (or the start screen).
+2. **The components are not tested, and the plain tests are not run automatically.** The automated check on GitHub runs the React lint, tests and build. The 62 tests of the plain version need a browser (`tests.html`), so they are not part of it.
+3. **Saving problems are invisible.** If the browser refuses to save (storage full, private mode), the error is only written to the Console and the user is never told. The same applies to loading.
+4. **Two tabs, or the two versions, open at once can overwrite each other.** Each keeps its own copy in memory and saves all of it, so the last save wins. There is no listener for changes made in another tab.
+5. **The plain and React versions share one saved-data format.** If the React version ever changes the format, the plain version at `/plain-js/` could misread or overwrite it.
+6. **The safety net for old data is limited.** Only the first backup is kept (the backup key is never written twice), damaged expenses are dropped without telling the user, and the old key of the very first version is never deleted.
+7. **Props are not checked.** There is no TypeScript or PropTypes, so a wrong prop only shows up as a problem when the app runs.
+8. **Small differences from the plain version.** The cursor does not jump back to the input after adding a member, and the whole app is redrawn and saved on every change. That is fine at this size, but it is not optimised.
 
 ## Tech Stack
 
-- HTML
-- CSS (CSS variables for theming, flexbox, media queries)
-- JavaScript (no frameworks or libraries)
+- **React version:** React, Vite, Vitest, ESLint, GitHub Actions
+- **Plain version:** HTML, CSS (variables for theming, flexbox, media queries) and JavaScript, with no frameworks or libraries
 - Browser localStorage
 - Git and GitHub, deployed with GitHub Pages
 
 ## How to Run
 
+**React version**
 1. Clone the repository:
    ```
    git clone https://github.com/Vighnesh279/SplitBill.git
    ```
-2. Open the project folder.
-3. Open `plain-js/index.html` in any modern browser. No installation or build step is needed.
+2. Install Node.js, then run:
+   ```
+   cd SplitBill/react-app
+   npm install
+   npm run dev
+   ```
+3. Open the address that is printed (`http://localhost:5173/SplitBill/`).
+
+**Plain version:** open `plain-js/index.html` in any modern browser. No installation is needed.
 
 ## Running the Tests
 
-Open `plain-js/tests.html` in a browser. It runs automated checks on the calculation logic (`logic.js`) and shows a ✓ or ✗ for each one, including 200 randomly generated groups. All of them should pass. No installation is needed.
+**React version:** in `react-app`, run `npm test` (the tests run once), `npm run lint` (the code check) and `npm run build` (the production build). The same three steps run on GitHub for every pull request, and a deployment only happens when they pass.
+
+**Plain version:** open `plain-js/tests.html` in a browser. It shows a ✓ or ✗ for each of the 62 checks, including 200 randomly generated groups.
 
 ## How It Works
 
@@ -194,38 +244,56 @@ Open `plain-js/tests.html` in a browser. It runs automated checks on the calcula
 6. Expenses refer to members by **id**, not by name. This is why a member can be renamed and every expense, balance and settlement updates automatically.
 7. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
 8. Data saved by older versions is converted automatically when the page opens, and a backup of the old data is kept once.
+9. **In the React version** no logic function changes the group it is given: it returns a new group. The totals, balances, settlement and hints are calculated from the group every time the screen is drawn and are never stored.
 
 ## Project Structure
 
 ```
 SplitBill/
-├── plain-js/             The plain HTML, CSS and JavaScript version (v1.0 to v4.1)
-│   ├── index.html        Page structure and the four screens
-│   ├── tests.html        Open in a browser to run the automated tests
-│   ├── css/
-│   │   └── style.css     Styling, themes and responsive layout
-│   ├── js/
-│   │   ├── constants.js  Mode names and storage keys
-│   │   ├── theme.js      Light and dark mode
-│   │   ├── state.js      Data structures (group, app data)
-│   │   ├── logic.js      Rules and calculations
-│   │   ├── storage.js    Saving, loading and migrating data (localStorage)
-│   │   └── ui.js         Reads input, calls the logic, updates the page
-│   └── tests/
-│       ├── runner.js     A tiny test runner
-│       └── logic-tests.js  Tests for logic.js
-├── screenshots/          Images used in this README
-├── index.html            Redirects to the plain version
-├── CHANGELOG.md          What each version added
+├── react-app/                    The React version (v5.0)
+│   ├── index.html
+│   ├── vite.config.js            Build settings (including the site address)
+│   ├── package.json              Packages and commands (dev, test, lint, build)
+│   └── src/
+│       ├── main.jsx              Starts the app
+│       ├── App.jsx               Holds the saved data and the current screen
+│       ├── index.css             Styling, themes and responsive layout
+│       ├── theme.js              Reading, applying and saving the theme
+│       ├── storage.js            Reading and writing localStorage
+│       ├── migrate.js            Converts data saved by older versions
+│       ├── format.js             Money and sentences shown on screen
+│       ├── entries.js            Turns typed numbers into entries, and the live hints
+│       ├── modeOptions.js        Labels for the payer and split options
+│       ├── clipboard.js          Copy to the clipboard
+│       ├── hooks/
+│       │   └── useTheme.js
+│       ├── components/           GroupsScreen, CreateGroupScreen, DashboardScreen,
+│       │                         MembersPanel, ExpenseForm, ValueRows, ExpenseList,
+│       │                         SettlementScreen
+│       ├── logic/
+│       │   ├── constants.js      Mode names, limits and storage keys
+│       │   ├── logic.js          Rules and calculations (never change data in place)
+│       │   └── logic.test.js
+│       └── *.test.js             Tests for storage, migration, format and entries
+├── plain-js/                     The plain HTML, CSS and JavaScript version (v1.0 to v4.1)
+│   ├── index.html                Page structure and the four screens
+│   ├── tests.html                Open in a browser to run the automated tests
+│   ├── css/style.css
+│   ├── js/                       constants, theme, state, logic, storage and ui
+│   └── tests/                    A small test runner and the tests for logic.js
+├── .github/workflows/deploy.yml  Checks the React version and publishes both versions
+├── screenshots/                  Images used in this README
+├── CHANGELOG.md                  What each version added
 └── README.md
 ```
 
-The logic in `logic.js` never touches the page or the browser storage. This keeps it reusable if the interface is rebuilt.
+The logic never touches the page or the browser storage. That is why it could be moved from the plain version into the React version with only small changes.
 
 ## Roadmap
 
-- **Next:** rebuild the interface in React inside this same repository, as a separate folder, reusing `logic.js` and its tests. The same sections (what I learned, known problems) will be added for each React version.
-- **Later ideas:** expense categories and charts, export and import of data, login and syncing across devices (needs a backend).
+- **Next ideas:** real navigation with addresses (a router), tests for the components, export and import of data, and TypeScript.
+- **Later ideas:** expense categories and charts, login and syncing across devices (needs a backend).
+- Every new version will add its own "what I learned" and "problems at the time" notes, and the Known Problems section will be rewritten for it.
 
 ## Contributors
 

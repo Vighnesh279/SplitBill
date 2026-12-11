@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.0
+
+- The app rebuilt in React with Vite, in `react-app/`; the plain version stays in `plain-js/`
+- Logic functions no longer change the group they are given: they return a new group (tests with frozen objects prove it)
+- Payer and split options use one shared component instead of duplicated code
+- Data saved by v1 to v4 is converted automatically, with a backup kept before the first save
+- Saving happens in one place, after every change
+- GitHub Actions lints, tests and builds the React app on every pull request, and publishes the React app with the plain version on GitHub Pages
+- The root `index.html` redirect was removed; the React app is now the front page and the plain version is at `/plain-js/`
+
 ## v4.1
 
 - Rules about members (names, duplicates, rename, removal) moved from the page code into `logic.js`
