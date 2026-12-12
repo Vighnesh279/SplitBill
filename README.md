@@ -6,8 +6,7 @@ This repository shows one project growing from plain HTML, CSS and JavaScript to
 
 I built this project with guidance from an AI assistant (Claude), which explained the ideas and suggested code step by step. I set up the repository, ran and merged every pull request, tested each feature, debugged the problems, and made the decisions about scope and versions. Where I am still working through a concept, the notes below say so.
 
-**Live demo (React version):** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)    
-**Plain JavaScript version:** [https://vighnesh279.github.io/SplitBill/plain-js/](https://vighnesh279.github.io/SplitBill/plain-js/)
+**Live demo (React version):** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)**Plain JavaScript version:** [https://vighnesh279.github.io/SplitBill/plain-js/](https://vighnesh279.github.io/SplitBill/plain-js/)
 
 Both versions run on the same website, so they share the same saved data. A group created in one shows up in the other.
 
