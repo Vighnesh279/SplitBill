@@ -18,7 +18,7 @@ Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid
 
 ## Features
 
-Both versions have the same features.
+Both versions have the same features, except that only the React version gives every screen its own address.
 
 **Groups and members**
 - Create multiple groups and switch between them
@@ -43,6 +43,7 @@ Both versions have the same features.
 - Data saved by older versions is converted automatically, with a backup kept
 - Light and dark mode, remembered between visits
 - Separate screens: My Groups, Create Group, Dashboard and Settlement
+- Every screen has its own address, so the Back button works and a refresh keeps your place (React version)
 - Responsive layout that works on phones
 - Automated tests
 
@@ -70,6 +71,7 @@ The project was built step by step: one branch and one pull request per feature,
 | [v4.0](https://github.com/Vighnesh279/SplitBill/tree/v4.0) | Multiple payers, custom splits, copy settlement, dark mode, money in whole paise |
 | [v4.1](https://github.com/Vighnesh279/SplitBill/tree/v4.1) | Refactoring, constants, settlement in whole paise, automated tests |
 | [v5.0](https://github.com/Vighnesh279/SplitBill/tree/v5.0) | The same app rebuilt in React with Vite, logic that never changes data in place, data migrations, automated checks and deployment of both versions |
+| [v5.1](https://github.com/Vighnesh279/SplitBill/tree/v5.1) | Real navigation in the React version: every screen has its own address, Back and refresh work, links open in a new tab |
 
 <details>
 <summary><strong>v1.0: the first working version</strong></summary>
@@ -172,11 +174,30 @@ The project was built step by step: one branch and one pull request per feature,
 
 </details>
 
+<details>
+<summary><strong>v5.1: real navigation</strong></summary>
+
+**What I learned**
+- How an address maps to a screen: routes, and a route parameter (`:groupId`) that is read from the address (still learning)
+- The difference between a link and a button: a link can be opened in a new tab or shared, a button cannot
+- Why a site on GitHub Pages needs `HashRouter`: a refresh on an address like `/groups/3` asks the server for a file that does not exist
+- Checking everything that comes from the address bar before using it, because anyone can type anything there
+- Finding a package installed in the wrong folder: `git status` showed a `package.json` in the project root, `npm ls` did not list the router, and the "Invalid hook call" error meant two copies of React
+- Reading a deployment log to see which workflow really ran: the Jekyll log showed that GitHub Pages was still on the old "Deploy from a branch" setting
+
+**Problems at the time**
+- The React app was not actually live when v5.0 was tagged. The workflow was in place, but the Pages setting was still on "Deploy from a branch", so the site showed the README. It was fixed during v5.1.
+- See "Known Problems" below for the rest.
+
+</details>
+
 ## Known Problems
+
+These are the problems that exist in the latest version (v5.1). The first table follows the 13 problems of the plain version (v4.1). The second lists the problems found in the React version.
 
 ### What happened to the problems of v4.1
 
-| # | Problem in v4.1 (plain JavaScript) | In the React version (v5.0) |
+| # | Problem in v4.1 (plain JavaScript) | In the React version (v5.1) |
 | --- | --- | --- |
 | 1 | `ui.js` is one large file | **Fixed.** The page is split into components (screens, members panel, expense form, expense list) |
 | 2 | Duplicated payer and split code | **Fixed.** One `ValueRows` component and shared helpers in `entries.js` are used for both |
@@ -184,7 +205,7 @@ The project was built step by step: one branch and one pull request per feature,
 | 4 | Saving is manual | **Fixed.** One effect saves after every change, so no action can forget (see new problem 3) |
 | 5 | Logic functions change the group they are given | **Fixed.** They return a new group, and tests with frozen objects prove nothing is changed in place |
 | 6 | The settlement is not guaranteed to use the fewest payments | **Still exists.** It matches the biggest debtor with the biggest receiver. It never needs more than (people − 1) payments, but a smaller number can sometimes exist |
-| 7 | Only part of the code is tested | **Partly fixed.** Besides the logic, saving, converting, formatting and reading the number boxes are tested (over 100 tests in total). The components and screens are not tested |
+| 7 | Only part of the code is tested | **Partly fixed.** Besides the logic, saving, converting, formatting, reading the number boxes and the address rules are tested (over 100 tests in total). The components, screens and routes are not tested |
 | 8 | Data lives in one browser only, with no export or import, and backups are never removed | **Still exists.** The React version adds one more backup key (`splitbill-backup-v5`) that is never removed |
 | 9 | A member who is part of an expense cannot be removed | **Still exists** |
 | 10 | The page uses browser pop-ups (`prompt`, `confirm`) | **Still exists.** Renaming a member and deleting a group or member still use them |
@@ -192,20 +213,24 @@ The project was built step by step: one branch and one pull request per feature,
 | 12 | Accessibility has not been audited | **Still exists.** No screen reader test, no proper keyboard-only test, no contrast measurement |
 | 13 | No undo | **Still exists.** Deleting a group or an expense is permanent |
 
-### New problems in the React version
+### Problems of the React version
 
-1. **No real navigation.** The current screen is a variable, not an address. The browser's Back button leaves the app instead of going to the previous screen, and a refresh always returns to the Dashboard (or the start screen).
-2. **The components are not tested, and the plain tests are not run automatically.** The automated check on GitHub runs the React lint, tests and build. The 62 tests of the plain version need a browser (`tests.html`), so they are not part of it.
+1. **No real navigation.** **Fixed in v5.1.** Every screen has an address, and the Back button and a refresh work.
+2. **The components, screens and routes are not tested, and the plain tests are not run automatically.** The automated check on GitHub runs the React lint, tests and build. The 62 tests of the plain version need a browser (`tests.html`), so they are not part of it.
 3. **Saving problems are invisible.** If the browser refuses to save (storage full, private mode), the error is only written to the Console and the user is never told. The same applies to loading.
 4. **Two tabs, or the two versions, open at once can overwrite each other.** Each keeps its own copy in memory and saves all of it, so the last save wins. There is no listener for changes made in another tab.
 5. **The plain and React versions share one saved-data format.** If the React version ever changes the format, the plain version at `/plain-js/` could misread or overwrite it.
 6. **The safety net for old data is limited.** Only the first backup is kept (the backup key is never written twice), damaged expenses are dropped without telling the user, and the old key of the very first version is never deleted.
 7. **Props are not checked.** There is no TypeScript or PropTypes, so a wrong prop only shows up as a problem when the app runs.
 8. **Small differences from the plain version.** The cursor does not jump back to the input after adding a member, and the whole app is redrawn and saved on every change. That is fine at this size, but it is not optimised.
+9. **Addresses contain a `#`.** The React version uses `HashRouter` (`.../#/groups/3`), because GitHub Pages cannot rewrite addresses, so an address without the `#` would be a 404 after a refresh. Clean addresses would need a different host or a redirect trick.
+10. **A shared link does not share the group.** The data lives in the browser of the person who made it, so someone who opens `.../#/groups/3` on another device sees "This group does not exist."
+11. **Leaving a screen throws away what you typed there.** The expense form survives a trip to the Settlement screen, but not a trip to My Groups, and the Create Group form is emptied if you leave it, including with the Back button.
+12. **Changing screens is not announced.** The page title stays "SplitBill", the focus does not move to the new screen, and a screen reader is not told that the screen changed.
 
 ## Tech Stack
 
-- **React version:** React, Vite, Vitest, ESLint, GitHub Actions
+- **React version:** React, React Router, Vite, Vitest, ESLint, GitHub Actions
 - **Plain version:** HTML, CSS (variables for theming, flexbox, media queries) and JavaScript, with no frameworks or libraries
 - Browser localStorage
 - Git and GitHub, deployed with GitHub Pages
@@ -244,21 +269,23 @@ The project was built step by step: one branch and one pull request per feature,
 7. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
 8. Data saved by older versions is converted automatically when the page opens, and a backup of the old data is kept once.
 9. **In the React version** no logic function changes the group it is given: it returns a new group. The totals, balances, settlement and hints are calculated from the group every time the screen is drawn and are never stored.
+10. **In the React version** each screen has an address handled by React Router (for example `#/groups/3/settlement`). The `#` is needed on GitHub Pages. Everything that comes from the address is checked before it is used, and a group or page that does not exist shows a "Not found" screen. Opening a group's address also records it as the last opened group, so the title link returns to it.
 
 ## Project Structure
 
 ```
 SplitBill/
-├── react-app/                    The React version (v5.0)
+├── react-app/                    The React version (v5.1)
 │   ├── index.html
 │   ├── vite.config.js            Build settings (including the site address)
 │   ├── package.json              Packages and commands (dev, test, lint, build)
 │   └── src/
 │       ├── main.jsx              Starts the app
-│       ├── App.jsx               Holds the saved data and the current screen
+│       ├── App.jsx               Holds the saved data and the routes
 │       ├── index.css             Styling, themes and responsive layout
 │       ├── theme.js              Reading, applying and saving the theme
 │       ├── storage.js            Reading and writing localStorage
+│       ├── paths.js              Addresses of the screens and how to read them
 │       ├── migrate.js            Converts data saved by older versions
 │       ├── format.js             Money and sentences shown on screen
 │       ├── entries.js            Turns typed numbers into entries, and the live hints
@@ -266,14 +293,14 @@ SplitBill/
 │       ├── clipboard.js          Copy to the clipboard
 │       ├── hooks/
 │       │   └── useTheme.js
-│       ├── components/           GroupsScreen, CreateGroupScreen, DashboardScreen,
-│       │                         MembersPanel, ExpenseForm, ValueRows, ExpenseList,
-│       │                         SettlementScreen
+│       ├── components/           GroupsScreen, CreateGroupScreen, GroupPage,
+│       │                         DashboardScreen, MembersPanel, ExpenseForm, ValueRows,
+│       │                         ExpenseList, SettlementScreen, NotFoundScreen
 │       ├── logic/
 │       │   ├── constants.js      Mode names, limits and storage keys
 │       │   ├── logic.js          Rules and calculations (never change data in place)
 │       │   └── logic.test.js
-│       └── *.test.js             Tests for storage, migration, format and entries
+│       └── *.test.js             Tests for storage, migration, format, entries and paths
 ├── plain-js/                     The plain HTML, CSS and JavaScript version (v1.0 to v4.1)
 │   ├── index.html                Page structure and the four screens
 │   ├── tests.html                Open in a browser to run the automated tests
@@ -290,7 +317,7 @@ The logic never touches the page or the browser storage. That is why it could be
 
 ## Roadmap
 
-- **Next ideas:** real navigation with addresses (a router), tests for the components, export and import of data, and TypeScript.
+- **Next:** tests for the components and the routes (v5.2), then export and import of data, and TypeScript.
 - **Later ideas:** expense categories and charts, login and syncing across devices (needs a backend).
 - Every new version will add its own "what I learned" and "problems at the time" notes, and the Known Problems section will be rewritten for it.
 
