@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.1
+
+- React version: every screen has its own address (React Router with `HashRouter`), so the Back button works, a refresh keeps your place, and links can be opened in a new tab
+- Navigation uses links instead of buttons; a "Not found" screen covers unknown addresses and missing groups
+- The last opened group is remembered also when a group is opened from an address
+- `paths.js` holds the address rules as pure functions, with tests
+- GitHub Pages is now published by the workflow (the setting was still on "Deploy from a branch" when v5.0 was tagged, so the React app only went live during this version)
+
 ## v5.0
 
 - The app rebuilt in React with Vite, in `react-app/`; the plain version stays in `plain-js/`
