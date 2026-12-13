@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { addMembers, checkNewGroup } from "../logic/logic.js";
+import { Link } from "react-router";
+import { GROUPS_PATH } from "../paths.js";
 
-function CreateGroupScreen({ nextGroupId, canCancel, onCreate, onCancel }) {
+function CreateGroupScreen({ nextGroupId, canCancel, onCreate }) {
   const [groupName, setGroupName] = useState("");
   const [memberText, setMemberText] = useState("");
   const [error, setError] = useState("");
@@ -97,9 +99,9 @@ function CreateGroupScreen({ nextGroupId, canCancel, onCreate, onCancel }) {
         Create Group
       </button>
       {canCancel && (
-        <button className="full secondary" onClick={onCancel}>
+        <Link className="button full secondary" to={GROUPS_PATH}>
           Cancel
-        </button>
+        </Link>
       )}
     </section>
   );

@@ -4,8 +4,10 @@ import { formatMoney } from "../format.js";
 import MembersPanel from "./MembersPanel.jsx";
 import ExpenseForm from "./ExpenseForm.jsx";
 import ExpenseList from "./ExpenseList.jsx";
+import { Link } from "react-router";
+import { GROUPS_PATH, settlementPath } from "../paths.js";
 
-function DashboardScreen({ group, onChange, onViewSettlement, onBack }) {
+function DashboardScreen({ group, onChange }) {
   // Shared by the form, the list and the members panel, so it lives here
   const [editingId, setEditingId] = useState(null);
   const [formKey, setFormKey] = useState(0);
@@ -40,10 +42,12 @@ function DashboardScreen({ group, onChange, onViewSettlement, onBack }) {
         </p>
 
         <div className="row buttons">
-          <button onClick={onViewSettlement}>View Settlement</button>
-          <button className="secondary" onClick={onBack}>
+          <Link className="button" to={settlementPath(group.id)}>
+            View Settlement
+          </Link>
+          <Link className="button secondary" to={GROUPS_PATH}>
             My Groups
-          </button>
+          </Link>
         </div>
       </section>
 

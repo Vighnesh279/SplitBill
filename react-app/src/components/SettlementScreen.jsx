@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import { calculateBalances, calculateSettlements, getMemberName } from "../logic/logic.js";
 import { describeBalance, formatMoney, buildSettlementText } from "../format.js";
 import { copyText } from "../clipboard.js";
+import { Link } from "react-router";
+import { groupPath } from "../paths.js";
 
-function SettlementScreen({ group, onBack }) {
+function SettlementScreen({ group }) {  
   // Worked out on every draw, never stored
   const balances = calculateBalances(group);
   const transfers = calculateSettlements(balances);
@@ -34,9 +36,9 @@ function SettlementScreen({ group, onBack }) {
 
   return (
     <section>
-      <button className="secondary" onClick={onBack}>
+      <Link className="button secondary" to={groupPath(group.id)}>
         ← Back
-      </button>
+      </Link>
 
       <h2>Balances</h2>
       <ul id="balanceList">

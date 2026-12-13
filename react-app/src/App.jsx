@@ -1,45 +1,47 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { Routes, Route, Navigate, Link, useNavigate, useLocation } from "react-router";
 import { useTheme } from "./hooks/useTheme.js";
 import { loadAppData, saveAppData } from "./storage.js";
 import { nextId } from "./logic/logic.js";
+import { groupPath, startPath, GROUPS_PATH, NEW_GROUP_PATH } from "./paths.js";
 import GroupsScreen from "./components/GroupsScreen.jsx";
 import CreateGroupScreen from "./components/CreateGroupScreen.jsx";
-import DashboardScreen from "./components/DashboardScreen.jsx";
-import SettlementScreen from "./components/SettlementScreen.jsx";
+import GroupPage from "./components/GroupPage.jsx";
+import NotFoundScreen from "./components/NotFoundScreen.jsx";
 
-// Which screen to show when the app opens
-function pickStartScreen(data) {
-  if (data.groups.some(group => group.id === data.currentGroupId)) {
-    return "dashboard";
-  }
-  if (data.groups.length > 0) {
-    return "groups";
-  }
-  return "create";
+// Start every new address at the top of the page
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(
+    function () {
+      window.scrollTo(0, 0);
+    },
+    [pathname]
+  );
+
+  return null;
 }
 
 function App() {
   const [theme, toggleTheme] = useTheme();
   const [appData, setAppData] = useState(loadAppData);
-  const [screen, setScreen] = useState(() => pickStartScreen(appData));
+  const navigate = useNavigate();
 
   // Save after every change, so no action can forget to
-  useEffect(function () {
-    saveAppData(appData);
-  }, [appData]);
+  useEffect(
+    function () {
+      saveAppData(appData);
+    },
+    [appData]
+  );
 
-  // Start each screen at the top
-  useEffect(function () {
-    window.scrollTo(0, 0);
-  }, [screen]);
-
-  const currentGroup =
-    appData.groups.find(group => group.id === appData.currentGroupId) || null;
-
-  function openGroup(id) {
-    setAppData(data => ({ ...data, currentGroupId: id }));
-    setScreen("dashboard");
-  }
+  // Records the last opened group. It gives back the same object when nothing
+  // changes, so React does not redraw. useCallback keeps this one function the
+  // same between draws, so the effect in GroupPage does not run every time.
+  const visitGroup = useCallback(function (id) {
+    setAppData(data => (data.currentGroupId === id ? data : { ...data, currentGroupId: id }));
+  }, []);
 
   function deleteGroup(id) {
     setAppData(data => ({
@@ -53,7 +55,7 @@ function App() {
       groups: [...data.groups, group],
       currentGroupId: group.id
     }));
-    setScreen("dashboard");
+    navigate(groupPath(group.id));
   }
 
   // Replaces one group with a changed copy of itself
@@ -64,15 +66,14 @@ function App() {
     }));
   }
 
-  // The Dashboard stays mounted while the Settlement shows, so a half-typed
-  // expense is not lost (the plain version kept it too)
-  const dashboardMounted =
-    currentGroup !== null && (screen === "dashboard" || screen === "settlement");
-
   return (
     <>
+      <ScrollToTop />
+
       <header className="topbar">
-        <h1>SplitBill</h1>
+        <h1>
+          <Link to="/">SplitBill</Link>
+        </h1>
         <button
           className="secondary"
           onClick={toggleTheme}
@@ -82,39 +83,30 @@ function App() {
         </button>
       </header>
 
-      {screen === "groups" && (
-        <GroupsScreen
-          groups={appData.groups}
-          onOpen={openGroup}
-          onDelete={deleteGroup}
-          onNew={() => setScreen("create")}
+      <Routes>
+        <Route path="/" element={<Navigate to={startPath(appData)} replace />} />
+        <Route
+          path={GROUPS_PATH}
+          element={<GroupsScreen groups={appData.groups} onDelete={deleteGroup} />}
         />
-      )}
-
-      {screen === "create" && (
-        <CreateGroupScreen
-          nextGroupId={nextId(appData.groups)}
-          canCancel={appData.groups.length > 0}
-          onCreate={createGroup}
-          onCancel={() => setScreen("groups")}
+        <Route
+          path={NEW_GROUP_PATH}
+          element={
+            <CreateGroupScreen
+              nextGroupId={nextId(appData.groups)}
+              canCancel={appData.groups.length > 0}
+              onCreate={createGroup}
+            />
+          }
         />
-      )}
-
-      {dashboardMounted && (
-        <div hidden={screen !== "dashboard"}>
-          <DashboardScreen
-            key={currentGroup.id}
-            group={currentGroup}
-            onChange={changeGroup}
-            onViewSettlement={() => setScreen("settlement")}
-            onBack={() => setScreen("groups")}
-          />
-        </div>
-      )}
-
-      {screen === "settlement" && currentGroup && (
-        <SettlementScreen group={currentGroup} onBack={() => setScreen("dashboard")} />
-      )}
+        <Route
+          path="/groups/:groupId/*"
+          element={
+            <GroupPage groups={appData.groups} onChange={changeGroup} onVisit={visitGroup} />
+          }
+        />
+        <Route path="*" element={<NotFoundScreen message="This page does not exist." />} />
+      </Routes>
     </>
   );
 }

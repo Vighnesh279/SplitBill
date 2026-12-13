@@ -1,4 +1,7 @@
-function GroupsScreen({ groups, onOpen, onDelete, onNew }) {
+import { Link } from "react-router";
+import { groupPath, NEW_GROUP_PATH } from "../paths.js";
+
+function GroupsScreen({ groups, onDelete }) {
   function handleDelete(group) {
     if (window.confirm(`Delete "${group.name}" and all its expenses?`)) {
       onDelete(group.id);
@@ -16,7 +19,9 @@ function GroupsScreen({ groups, onOpen, onDelete, onNew }) {
               {group.name} — {group.members.length} members
             </span>
             <div className="actions">
-              <button onClick={() => onOpen(group.id)}>Open</button>
+              <Link className="button" to={groupPath(group.id)}>
+                Open
+              </Link>
               <button className="danger" onClick={() => handleDelete(group)}>
                 Delete
               </button>
@@ -27,9 +32,9 @@ function GroupsScreen({ groups, onOpen, onDelete, onNew }) {
 
       {groups.length === 0 && <p id="emptyGroups">No groups yet.</p>}
 
-      <button className="full" onClick={onNew}>
+      <Link className="button full" to={NEW_GROUP_PATH}>
         + New Group
-      </button>
+      </Link>
     </section>
   );
 }
