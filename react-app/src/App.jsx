@@ -107,6 +107,14 @@ function App() {
         />
         <Route path="*" element={<NotFoundScreen message="This page does not exist." />} />
       </Routes>
+            <footer className="site-footer">
+        <p>
+          Your data stays in this browser.{" "}
+          <a href="https://github.com/Vighnesh279/SplitBill" target="_blank" rel="noreferrer">
+            Source code
+          </a>
+        </p>
+      </footer>
     </>
   );
 }
