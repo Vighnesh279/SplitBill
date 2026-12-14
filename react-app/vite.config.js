@@ -5,4 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: "/SplitBill/",
   plugins: [react()],
+    test: {
+    environment: "jsdom",
+    setupFiles: ["./src/test/setup.js"]
+  }
 })
