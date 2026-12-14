@@ -118,3 +118,15 @@ describe("Addresses that do not exist", function () {
     expect(currentPath()).toBe("/groups/1");
   });
 });
+
+describe("Footer", function () {
+  test("tells the user where the data is kept and links to the source", function () {
+    renderApp({ route: "/groups" });
+
+    expect(screen.getByText(/Your data stays in this browser/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Source code" })).toHaveAttribute(
+      "href",
+      "https://github.com/Vighnesh279/SplitBill"
+    );
+  });
+});

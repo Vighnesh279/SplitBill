@@ -1,7 +1,8 @@
 {
-  "name": "react-app",
+  "name": "splitbill",
   "private": true,
-  "version": "0.0.0",
+  "version": "6.0.0",
+  "description": "Split shared expenses with friends and see who owes whom.",
   "type": "module",
   "scripts": {
     "dev": "vite",

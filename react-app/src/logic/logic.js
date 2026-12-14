@@ -23,7 +23,7 @@ export function toPaise(rupees) {
   return Math.round(rupees * 100);
 }
 
-export function rupeesText(paise) {
+function rupeesText(paise) {
   return "₹" + (paise / 100).toLocaleString("en-IN");
 }
 
@@ -145,7 +145,7 @@ function cleanEntries(entries, mode) {
 
 // Checks an expense. On success returns { success: true, value: cleanExpense },
 // on failure returns { success: false, error }. It never changes anything.
-export function validateExpense(group, expense) {
+function validateExpense(group, expense) {
   // 1. Description
   if (typeof expense.description !== "string" || expense.description.trim() === "") {
     return { success: false, error: "Description is required." };
@@ -346,12 +346,12 @@ export function calculateSettlements(balances) {
 // ---------- Members ----------
 
 // "  Rahul   Sharma " -> "Rahul Sharma"
-export function cleanName(text) {
+function cleanName(text) {
   return text.trim().replace(/\s+/g, " ");
 }
 
 // "Rahul, Priya" -> ["Rahul", "Priya"]. Spaces inside a name are kept.
-export function parseNames(text) {
+function parseNames(text) {
   return text
     .split(/[,\n]/)
     .map(cleanName)
