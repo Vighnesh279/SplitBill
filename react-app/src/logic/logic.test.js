@@ -24,6 +24,7 @@ import {
   checkNewGroup,
   totalExpenses
 } from "./logic.js";
+import { deepFreeze } from "../test/deepFreeze.js";
 
 // ---------- Helpers for building test data ----------
 
@@ -103,19 +104,6 @@ function afterPayments(balances, transfers) {
 
 function allZero(net) {
   return Object.values(net).every(value => value === 0);
-}
-
-// Freezes an object and everything inside it. In a module (strict mode),
-// any attempt to change a frozen object throws an error.
-function deepFreeze(value) {
-  Object.freeze(value);
-  for (const key of Object.keys(value)) {
-    const inner = value[key];
-    if (typeof inner === "object" && inner !== null && !Object.isFrozen(inner)) {
-      deepFreeze(inner);
-    }
-  }
-  return value;
 }
 
 // Repeatable "random" numbers, so a failing round can be found again
@@ -229,6 +217,22 @@ describe("Validation (addExpense)", function () {
 
   test("more than 2 decimal places is rejected", function () {
     expectFailure(addExpense(makeGroup(3), { ...good(), amount: 10.005 }), "2 decimal");
+  });
+
+  test("an amount above the limit is rejected, the limit itself is accepted", function () {
+    expectFailure(addExpense(makeGroup(3), { ...good(), amount: 10000001 }), "cannot be more than");
+    expectFailure(addExpense(makeGroup(3), { ...good(), amount: 1e300 }), "cannot be more than");
+    expectFailure(addExpense(makeGroup(3), { ...good(), amount: Infinity }), "cannot be more than");
+    expect(addExpense(makeGroup(3), { ...good(), amount: 10000000 }).success).toBe(true);
+  });
+
+  test("a huge share value is rejected instead of producing broken balances", function () {
+    const huge = {
+      ...good(),
+      splitMode: MODE_SHARES,
+      splits: [{ id: 1, value: 1e308 }, { id: 2, value: 1 }]
+    };
+    expectFailure(addExpense(makeGroup(3), huge), "at most");
   });
 
   test("no payer is rejected", function () {

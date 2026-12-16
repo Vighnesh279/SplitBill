@@ -420,3 +420,11 @@ h1 a {
 .site-footer a {
   color: var(--accent);
 }
+
+/* ---------- Long text ---------- */
+/* A name or description without spaces must wrap instead of pushing the page sideways */
+h2,
+li,
+p {
+  overflow-wrap: anywhere;
+}

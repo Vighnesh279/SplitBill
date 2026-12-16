@@ -2,6 +2,7 @@ import { describe, test, expect } from "vitest";
 import { migrateGroup } from "./migrate.js";
 import { calculateBalances } from "./logic/logic.js";
 import { MODE_SINGLE, MODE_EQUAL } from "./logic/constants.js";
+import { deepFreeze } from "./test/deepFreeze.js";
 
 const members = [
   { id: 1, name: "Rahul" },

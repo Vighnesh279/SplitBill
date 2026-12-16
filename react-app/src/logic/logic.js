@@ -8,7 +8,8 @@ import {
   SPLIT_MODES,
   modeHasValues,
   MAX_NAME_LENGTH,
-  MIN_MEMBERS
+  MIN_MEMBERS,
+  MAX_AMOUNT
 } from "./constants.js";
 
 // RULE FOR THIS FILE: no function changes the group it is given.
@@ -126,6 +127,14 @@ function checkEntries(group, entries, mode, emptyMessage) {
         return "Every value must be a number greater than 0.";
       }
     }
+        if (modeHasValues(mode)) {
+      if (typeof entry.value !== "number" || !Number.isFinite(entry.value) || entry.value <= 0) {
+        return "Every value must be a number greater than 0.";
+      }
+      if (entry.value > MAX_AMOUNT) {
+        return "Every value must be at most " + MAX_AMOUNT.toLocaleString("en-IN") + ".";
+      }
+    }
   }
 
   if (mode === MODE_SINGLE && entries.length !== 1) {
@@ -154,6 +163,12 @@ function validateExpense(group, expense) {
   // 2. Amount: a positive number with at most 2 decimal places
   if (typeof expense.amount !== "number" || Number.isNaN(expense.amount) || expense.amount <= 0) {
     return { success: false, error: "Amount must be a number greater than 0." };
+  }
+    if (expense.amount > MAX_AMOUNT) {
+    return {
+      success: false,
+      error: "Amount cannot be more than ₹" + MAX_AMOUNT.toLocaleString("en-IN") + "."
+    };
   }
   if (Math.abs(expense.amount * 100 - Math.round(expense.amount * 100)) > 0.000001) {
     return { success: false, error: "Amount can have at most 2 decimal places." };

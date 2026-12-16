@@ -3,10 +3,10 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: "/SplitBill/",
+  base: '/SplitBill/',
   plugins: [react()],
-    test: {
-    environment: "jsdom",
-    setupFiles: ["./src/test/setup.js"]
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.js']
   }
 })
