@@ -45,16 +45,10 @@ jobs:
         run: npm run build
         working-directory: react-app
 
-      - name: Put the site together
-        run: |
-          mkdir _site
-          cp -r react-app/dist/. _site/
-          cp -r plain-js _site/plain-js
-
       - name: Upload the site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: react-app/dist
 
   deploy:
     if: github.event_name != 'pull_request'
