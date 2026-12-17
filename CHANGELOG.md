@@ -1,5 +1,15 @@
 # Changelog
 
+## v6.0
+
+- The final version: only the React app is published; the plain versions (v1.0 to v4.1) stay in Git and can be opened from their tags
+- Tests for every screen and route, drawn like a user would use them (226 tests in total)
+- Amounts and number-box values are limited to ₹1,00,00,000, which fixes broken balances for absurdly large numbers
+- Own icon, page description, footer with a privacy note, and a 404 page
+- Long names wrap instead of pushing the page sideways
+- Removed starter files, unused code and dead styles, and shared one test helper
+- The workflow publishes `react-app/dist` directly (the old step copied a folder that no longer exists)
+
 ## v5.1
 
 - React version: every screen has its own address (React Router with `HashRouter`), so the Back button works, a refresh keeps your place, and links can be opened in a new tab

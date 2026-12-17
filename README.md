@@ -2,13 +2,13 @@
 
 A web app that helps a group of friends split shared expenses and see who owes whom.
 
-This repository shows one project growing from plain HTML, CSS and JavaScript to a React app. Every version is tagged, and every version lists what I learned and what was still wrong with it.
+SplitBill started as plain HTML, CSS and JavaScript and was rebuilt in React. This repository keeps the whole story: every version is tagged, and every version lists what I learned and what was still wrong with it.
 
 I built this project with guidance from an AI assistant (Claude), which explained the ideas and suggested code step by step. I set up the repository, ran and merged every pull request, tested each feature, debugged the problems, and made the decisions about scope and versions. Where I am still working through a concept, the notes below say so.
 
-**Live demo (React version):** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)**Plain JavaScript version:** [https://vighnesh279.github.io/SplitBill/plain-js/](https://vighnesh279.github.io/SplitBill/plain-js/)
+**Live demo:** [https://vighnesh279.github.io/SplitBill/](https://vighnesh279.github.io/SplitBill/)
 
-Both versions run on the same website, so they share the same saved data. A group created in one shows up in the other.
+The plain JavaScript versions (v1.0 to v4.1) are no longer on the live site, but they are kept in Git. To run one, download the zip of its tag, for example [v4.1](https://github.com/Vighnesh279/SplitBill/tree/v4.1), and open its `index.html` in a browser.
 
 ## About
 
@@ -17,8 +17,6 @@ SplitBill takes the expenses a group has shared and works out each person's bala
 Example: four friends go out for dinner. Rahul paid ₹1,200 and the others paid nothing. SplitBill shows that Arjun, Priya and Sneha each owe Rahul ₹300.
 
 ## Features
-
-Both versions have the same features, except that only the React version gives every screen its own address.
 
 **Groups and members**
 - Create multiple groups and switch between them
@@ -43,13 +41,11 @@ Both versions have the same features, except that only the React version gives e
 - Data saved by older versions is converted automatically, with a backup kept
 - Light and dark mode, remembered between visits
 - Separate screens: My Groups, Create Group, Dashboard and Settlement
-- Every screen has its own address, so the Back button works and a refresh keeps your place (React version)
 - Responsive layout that works on phones
 - Automated tests
+- Amounts up to ₹1,00,00,000 (one crore) per expense
 
 ## Screenshots
-
-The screenshots show the plain version. The React version uses the same stylesheet and looks the same.
 
 | My Groups | Dashboard | Settlement |
 | --- | --- | --- |
@@ -57,7 +53,9 @@ The screenshots show the plain version. The React version uses the same styleshe
 
 | Payer options | Split options | Dark mode |
 | --- | --- | --- |
-| ![Payer options](screenshots/7.%20ExpensePayerSelection.png) | ![Split Options](screenshots/8.%20ExpenseSplitSelection.png) | ![Dark mode](screenshots/dark.png) |
+| ![Payer options](screenshots/payer-options.png) | ![Split options](screenshots/split-options.png) | ![Dark mode](screenshots/dark.png) |
+
+These screenshots were taken from the plain version (v4.0). The React version uses the same stylesheet and looks the same, apart from the footer.
 
 ## Project Journey
 
@@ -70,8 +68,9 @@ The project was built step by step: one branch and one pull request per feature,
 | [v3.0](https://github.com/Vighnesh279/SplitBill/tree/v3.0) | Members referenced by id, renaming members, editing expenses |
 | [v4.0](https://github.com/Vighnesh279/SplitBill/tree/v4.0) | Multiple payers, custom splits, copy settlement, dark mode, money in whole paise |
 | [v4.1](https://github.com/Vighnesh279/SplitBill/tree/v4.1) | Refactoring, constants, settlement in whole paise, automated tests |
-| [v5.0](https://github.com/Vighnesh279/SplitBill/tree/v5.0) | The same app rebuilt in React with Vite, logic that never changes data in place, data migrations, automated checks and deployment of both versions |
+| [v5.0](https://github.com/Vighnesh279/SplitBill/tree/v5.0) | The same app rebuilt in React with Vite, logic that never changes data in place, data migrations, automated checks and a deployment workflow for both versions |
 | [v5.1](https://github.com/Vighnesh279/SplitBill/tree/v5.1) | Real navigation in the React version: every screen has its own address, Back and refresh work, links open in a new tab |
+| [v6.0](https://github.com/Vighnesh279/SplitBill/tree/v6.0) | The final version: tests for every screen, limits on amounts, a full code review, a cleaned-up repository, and only the React app on the live site |
 
 <details>
 <summary><strong>v1.0: the first working version</strong></summary>
@@ -191,22 +190,37 @@ The project was built step by step: one branch and one pull request per feature,
 
 </details>
 
+<details>
+<summary><strong>v6.0: tests for the screens, review and cleanup</strong></summary>
+
+**What I learned**
+- Testing a screen the way a user uses it: open an address, type, click, and check what is on the screen (still learning)
+- Faking browser features in tests (`confirm`, `prompt` and the clipboard) (still learning)
+- Reading a failed pipeline log and tracing it to the exact line: a deployment step still copied a folder I had deleted, and a leftover duplicate declaration failed the lint step
+- Removing a feature safely: the tags keep the old versions, and I checked that nothing used a file before deleting it
+- Trying hostile input on my own code (an amount of `1e300`, a share of `1e308`) found a real bug that no test had covered
+- Reviewing a whole project and writing the remaining limits down honestly instead of hiding them
+
+**Problems at the time:** see "Known Problems" below.
+
+</details>
+
 ## Known Problems
 
-These are the problems that exist in the latest version (v5.1). The first table follows the 13 problems of the plain version (v4.1). The second lists the problems found in the React version.
+These are the problems that exist in the final version (v6.0). The first table follows the 13 problems of the plain version (v4.1). The list below it holds the problems found in the React version.
 
 ### What happened to the problems of v4.1
 
-| # | Problem in v4.1 (plain JavaScript) | In the React version (v5.1) |
+| # | Problem in v4.1 (plain JavaScript) | In the final version (v6.0) |
 | --- | --- | --- |
-| 1 | `ui.js` is one large file | **Fixed.** The page is split into components (screens, members panel, expense form, expense list) |
-| 2 | Duplicated payer and split code | **Fixed.** One `ValueRows` component and shared helpers in `entries.js` are used for both |
-| 3 | Global variables and a shared scope | **Fixed.** Every file states what it imports and exports, and the state lives in components |
-| 4 | Saving is manual | **Fixed.** One effect saves after every change, so no action can forget (see new problem 3) |
-| 5 | Logic functions change the group they are given | **Fixed.** They return a new group, and tests with frozen objects prove nothing is changed in place |
+| 1 | `ui.js` is one large file | **Fixed.** The page is split into components |
+| 2 | Duplicated payer and split code | **Fixed.** One `ValueRows` component and shared helpers serve both |
+| 3 | Global variables and a shared scope | **Fixed.** Every file states what it imports and exports |
+| 4 | Saving is manual | **Fixed.** One effect saves after every change |
+| 5 | Logic functions change the group they are given | **Fixed.** They return a new group, and tests with frozen objects prove it |
 | 6 | The settlement is not guaranteed to use the fewest payments | **Still exists.** It matches the biggest debtor with the biggest receiver. It never needs more than (people − 1) payments, but a smaller number can sometimes exist |
-| 7 | Only part of the code is tested | **Partly fixed.** Besides the logic, saving, converting, formatting, reading the number boxes and the address rules are tested (over 100 tests in total). The components, screens and routes are not tested |
-| 8 | Data lives in one browser only, with no export or import, and backups are never removed | **Still exists.** The React version adds one more backup key (`splitbill-backup-v5`) that is never removed |
+| 7 | Only part of the code is tested | **Mostly fixed.** The logic, saving, converting, formatting, addresses and every screen are tested (226 tests). Not tested: real browser behaviour (layout, the real clipboard, storage limits) and the deployed site |
+| 8 | Data lives in one browser only, with no export or import | **Still exists.** Clearing the browser's data deletes every group, and the backup key `splitbill-backup-v5` is never removed |
 | 9 | A member who is part of an expense cannot be removed | **Still exists** |
 | 10 | The page uses browser pop-ups (`prompt`, `confirm`) | **Still exists.** Renaming a member and deleting a group or member still use them |
 | 11 | Only rupees | **Still exists.** The ₹ sign and the Indian number format are written in the code |
@@ -215,48 +229,63 @@ These are the problems that exist in the latest version (v5.1). The first table 
 
 ### Problems of the React version
 
-1. **No real navigation.** **Fixed in v5.1.** Every screen has an address, and the Back button and a refresh work.
-2. **The components, screens and routes are not tested, and the plain tests are not run automatically.** The automated check on GitHub runs the React lint, tests and build. The 62 tests of the plain version need a browser (`tests.html`), so they are not part of it.
-3. **Saving problems are invisible.** If the browser refuses to save (storage full, private mode), the error is only written to the Console and the user is never told. The same applies to loading.
-4. **Two tabs, or the two versions, open at once can overwrite each other.** Each keeps its own copy in memory and saves all of it, so the last save wins. There is no listener for changes made in another tab.
-5. **The plain and React versions share one saved-data format.** If the React version ever changes the format, the plain version at `/plain-js/` could misread or overwrite it.
-6. **The safety net for old data is limited.** Only the first backup is kept (the backup key is never written twice), damaged expenses are dropped without telling the user, and the old key of the very first version is never deleted.
-7. **Props are not checked.** There is no TypeScript or PropTypes, so a wrong prop only shows up as a problem when the app runs.
-8. **Small differences from the plain version.** The cursor does not jump back to the input after adding a member, and the whole app is redrawn and saved on every change. That is fine at this size, but it is not optimised.
-9. **Addresses contain a `#`.** The React version uses `HashRouter` (`.../#/groups/3`), because GitHub Pages cannot rewrite addresses, so an address without the `#` would be a 404 after a refresh. Clean addresses would need a different host or a redirect trick.
-10. **A shared link does not share the group.** The data lives in the browser of the person who made it, so someone who opens `.../#/groups/3` on another device sees "This group does not exist."
-11. **Leaving a screen throws away what you typed there.** The expense form survives a trip to the Settlement screen, but not a trip to My Groups, and the Create Group form is emptied if you leave it, including with the Back button.
-12. **Changing screens is not announced.** The page title stays "SplitBill", the focus does not move to the new screen, and a screen reader is not told that the screen changed.
+1. **Saving problems are invisible.** If the browser refuses to save (storage full, private mode), the error is only written to the Console and the user is never told. The same applies to loading.
+2. **Two tabs open at once can overwrite each other.** Each keeps its own copy in memory and saves all of it, so the last save wins. There is no listener for changes made in another tab.
+3. **The safety net for old data is limited.** Only the first backup is kept, damaged expenses are dropped without telling the user, and the old key of the very first version is never deleted.
+4. **A saved expense in the newest format is not checked against the group's members.** If browser storage were edited by hand, balances could show `NaN`, and **Edit** on an expense with an empty payer list would crash the page.
+5. **There is no error boundary.** A crash while drawing a screen shows a blank page, and a reload does not help if the saved data is the cause.
+6. **Props are not checked.** There is no TypeScript or PropTypes, so a wrong prop only shows up when the app runs.
+7. **Addresses contain a `#`.** The app uses `HashRouter` (`.../#/groups/3`), because GitHub Pages cannot rewrite addresses, so an address without the `#` would be a 404 after a refresh.
+8. **A shared link does not share the group.** The data lives in the browser of the person who made it, so someone who opens `.../#/groups/3` on another device sees "This group does not exist."
+9. **Leaving a screen throws away what you typed there.** The expense form survives a trip to the Settlement screen, but not a trip to My Groups, and the Create Group form is emptied if you leave it.
+10. **Changing screens is not announced.** The page title stays "SplitBill", the focus does not move to the new screen, and a screen reader is not told that the screen changed.
+11. **Group names and expense descriptions have no length limit,** and group names do not have to be unique. Long text wraps, but it is still shown in full.
+12. **Amounts above ₹1,00,00,000 are refused.** This is a deliberate limit that keeps the paise calculations exact.
+13. **Updates are manual.** Packages and the versions of the actions in the workflow are not updated automatically.
+14. **Small differences from the plain version.** The cursor does not jump back to the input after adding a member.
+
+## How the Tests Were Used
+
+The tests are not shown in the app, but they shaped it. They run on every pull request, and a version is only published when they pass. Real examples from this project:
+
+- **A bug that hid in a threshold.** The settlement skipped a balance of exactly 1 paisa, because it compared decimals against `0.01`. It came up while the settlement was moved to whole paise, and a test now covers it.
+- **Money that always adds up.** A random test builds 200 groups and checks that all balances sum to exactly zero and that the settlement leaves everyone at zero.
+- **A crash that every test missed.** Installing the router in the wrong folder made the page blank, but all 140 tests still passed, because they only tested functions. That led to tests that draw the whole app at every address and click through it like a user.
+- **A wrong test, not wrong code.** A test expected ₹450 where the app said ₹300. Working it out by hand showed the test's own data was split between three people, not two.
+- **A test has to be able to fail.** I broke the code on purpose to see the tests turn red. Once the test page stayed green after a deliberate break, so I did not trust it until I had shown that it could fail.
+- **Extreme input found a real bug.** A review tried `1e300` as an amount and `1e308` as a share. Both were accepted, and a balance could become `NaN`. A limit and tests for it were added.
+- **The pipeline caught a leftover.** A duplicate declaration failed the lint step in a pull request before it could be merged.
 
 ## Tech Stack
 
-- **React version:** React, React Router, Vite, Vitest, ESLint, GitHub Actions
-- **Plain version:** HTML, CSS (variables for theming, flexbox, media queries) and JavaScript, with no frameworks or libraries
-- Browser localStorage
-- Git and GitHub, deployed with GitHub Pages
+- React, React Router (`HashRouter`) and Vite
+- Vitest, React Testing Library and jsdom for the tests, ESLint for the code check
+- Browser localStorage (no server, database or login)
+- GitHub Actions and GitHub Pages for checking and publishing
 
 ## How to Run
 
-**React version**
-1. Clone the repository:
+1. Install [Node.js](https://nodejs.org).
+2. Clone the repository and start the app:
    ```
    git clone https://github.com/Vighnesh279/SplitBill.git
-   ```
-2. Install Node.js, then run:
-   ```
    cd SplitBill/react-app
    npm install
    npm run dev
    ```
-3. Open the address that is printed (`http://localhost:5173/SplitBill/`).
-
-**Plain version:** open `plain-js/index.html` in any modern browser. No installation is needed.
+3. Open `http://localhost:5173/SplitBill/`.
 
 ## Running the Tests
 
-**React version:** in `react-app`, run `npm test` (the tests run once), `npm run lint` (the code check) and `npm run build` (the production build). The same three steps run on GitHub for every pull request, and a deployment only happens when they pass.
+In `react-app`:
 
-**Plain version:** open `plain-js/tests.html` in a browser. It shows a ✓ or ✗ for each of the 62 checks, including 200 randomly generated groups.
+```
+npm test         # runs the 226 tests once
+npm run lint     # checks the code
+npm run build    # builds the site that is published
+```
+
+The same three steps run on GitHub for every pull request. The site is published only when they pass on `main`.
 
 ## How It Works
 
@@ -268,58 +297,52 @@ These are the problems that exist in the latest version (v5.1). The first table 
 6. Expenses refer to members by **id**, not by name. This is why a member can be renamed and every expense, balance and settlement updates automatically.
 7. All groups are stored as JSON in the browser's localStorage and loaded when the page opens. A group is only saved once you click **Create Group**.
 8. Data saved by older versions is converted automatically when the page opens, and a backup of the old data is kept once.
-9. **In the React version** no logic function changes the group it is given: it returns a new group. The totals, balances, settlement and hints are calculated from the group every time the screen is drawn and are never stored.
-10. **In the React version** each screen has an address handled by React Router (for example `#/groups/3/settlement`). The `#` is needed on GitHub Pages. Everything that comes from the address is checked before it is used, and a group or page that does not exist shows a "Not found" screen. Opening a group's address also records it as the last opened group, so the title link returns to it.
+9. No logic function changes the group it is given: each returns a new group. The totals, balances, settlement and live hints are calculated from the group every time a screen is drawn and are never stored.
+10. Each screen has an address handled by React Router (for example `#/groups/3/settlement`). The `#` is needed on GitHub Pages. Everything that comes from the address is checked before it is used, and a group or page that does not exist shows a "Not found" screen. Opening a group's address also records it as the last opened group.
+11. Amounts are limited to ₹1,00,00,000, so every amount can be turned into whole paise without error.
 
 ## Project Structure
 
 ```
 SplitBill/
-├── react-app/                    The React version (v5.1)
-│   ├── index.html
-│   ├── vite.config.js            Build settings (including the site address)
-│   ├── package.json              Packages and commands (dev, test, lint, build)
+├── react-app/
+│   ├── index.html            Page, icon and description
+│   ├── vite.config.js        Build and test settings (including the site address)
+│   ├── package.json          Packages and commands (dev, test, lint, build)
+│   ├── public/               The icon and the 404 page
 │   └── src/
-│       ├── main.jsx              Starts the app
-│       ├── App.jsx               Holds the saved data and the routes
-│       ├── index.css             Styling, themes and responsive layout
-│       ├── theme.js              Reading, applying and saving the theme
-│       ├── storage.js            Reading and writing localStorage
-│       ├── paths.js              Addresses of the screens and how to read them
-│       ├── migrate.js            Converts data saved by older versions
-│       ├── format.js             Money and sentences shown on screen
-│       ├── entries.js            Turns typed numbers into entries, and the live hints
-│       ├── modeOptions.js        Labels for the payer and split options
-│       ├── clipboard.js          Copy to the clipboard
-│       ├── hooks/
-│       │   └── useTheme.js
-│       ├── components/           GroupsScreen, CreateGroupScreen, GroupPage,
-│       │                         DashboardScreen, MembersPanel, ExpenseForm, ValueRows,
-│       │                         ExpenseList, SettlementScreen, NotFoundScreen
-│       ├── logic/
-│       │   ├── constants.js      Mode names, limits and storage keys
-│       │   ├── logic.js          Rules and calculations (never change data in place)
-│       │   └── logic.test.js
-│       └── *.test.js             Tests for storage, migration, format, entries and paths
-├── plain-js/                     The plain HTML, CSS and JavaScript version (v1.0 to v4.1)
-│   ├── index.html                Page structure and the four screens
-│   ├── tests.html                Open in a browser to run the automated tests
-│   ├── css/style.css
-│   ├── js/                       constants, theme, state, logic, storage and ui
-│   └── tests/                    A small test runner and the tests for logic.js
-├── .github/workflows/deploy.yml  Checks the React version and publishes both versions
-├── screenshots/                  Images used in this README
-├── CHANGELOG.md                  What each version added
+│       ├── main.jsx          Starts the app
+│       ├── App.jsx           Holds the saved data and the routes
+│       ├── index.css         Styling, themes and responsive layout
+│       ├── paths.js          Addresses of the screens and how to read them
+│       ├── storage.js        Reading and writing localStorage
+│       ├── migrate.js        Converts data saved by older versions
+│       ├── format.js         Money and sentences shown on screen
+│       ├── entries.js        Turns typed numbers into entries, and the live hints
+│       ├── components/       The screens and their parts
+│       ├── hooks/            useTheme
+│       ├── logic/            Rules and calculations (never change data in place)
+│       ├── test/             Helpers for the tests (fake data, drawing the app at an address)
+│       └── *.test.js(x)      The 226 tests
+├── .github/workflows/        Checks the code and publishes the site
+├── screenshots/              Images used in this README
+├── CHANGELOG.md              What each version added
 └── README.md
 ```
 
-The logic never touches the page or the browser storage. That is why it could be moved from the plain version into the React version with only small changes.
+The logic never touches the page or the browser storage, so it could move from the plain version into the React version with only small changes.
 
 ## Roadmap
 
-- **Next:** tests for the components and the routes (v5.2), then export and import of data, and TypeScript.
-- **Later ideas:** expense categories and charts, login and syncing across devices (needs a backend).
-- Every new version will add its own "what I learned" and "problems at the time" notes, and the Known Problems section will be rewritten for it.
+This is the final version of the project. Ideas that would come next:
+
+- Export and import of data, so a group can be moved to another device
+- Showing the user when saving fails, and an undo for deletes
+- A proper dialog instead of `prompt` and `confirm`, and a changing page title with focus handling
+- TypeScript, and expense categories with charts
+- Login and syncing across devices (needs a backend)
+
+Each new version would add its own "what I learned" and "problems at the time" notes, as before.
 
 ## Contributors
 
