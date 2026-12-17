@@ -19,6 +19,11 @@ export function modeHasValues(mode) {
 export const MAX_NAME_LENGTH = 30;
 export const MIN_MEMBERS = 2;
 
+// ---------- Limit for amounts and numbers typed in the number boxes ----------
+// Far below the point where decimals lose accuracy (about 90 trillion rupees), so
+// every amount can be turned into whole paise without error.
+export const MAX_AMOUNT = 10000000; // ₹1,00,00,000 (one crore)
+
 // ---------- localStorage keys ----------
 export const STORAGE_KEY = "splitbill-data";
 export const OLD_STORAGE_KEY = "splitbill-group";
