@@ -35,18 +35,6 @@ const v2 = {
   splitBetween: ["Rahul", "Priya", "Amit"]
 };
 
-// Freezes an object and everything inside it, so any attempt to change it throws
-function deepFreeze(value) {
-  Object.freeze(value);
-  for (const key of Object.keys(value)) {
-    const inner = value[key];
-    if (typeof inner === "object" && inner !== null && !Object.isFrozen(inner)) {
-      deepFreeze(inner);
-    }
-  }
-  return value;
-}
-
 describe("Expenses in the newest format", function () {
   test("nothing changes, and the very same group object comes back", function () {
     const g = groupWith([newest]);
